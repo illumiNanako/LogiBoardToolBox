@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl x:Class="LogiBoardToolBox.Controls.AutoSwitchPanel"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:services="using:LogiBoardToolBox.Services">
+    <Expander Header="前台应用自动切换" FontSize="12" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+        <StackPanel Spacing="10">
+            <TextBlock TextWrapping="Wrap" Opacity="0.7" Text="前台切到规则里的程序时，自动切换鼠标当前的板载储存位（只改激活槽位，不写闪存）。本软件在前台时不切换；目标储存位需已启用。"/>
+            <ToggleSwitch Header="启用自动切换" IsOn="{x:Bind AutoSwitch.Enabled, Mode=TwoWay}"/>
+            <ToggleSwitch Header="关闭窗口时最小化到托盘" IsOn="{x:Bind AutoSwitch.CloseToTray, Mode=TwoWay}"/>
+            <NumberBox Header="无匹配时切到储存位（0 = 软件模式·桌面: 默认）" Minimum="0" Maximum="16" SpinButtonPlacementMode="Compact" Value="{x:Bind AutoSwitch.DefaultSector, Mode=TwoWay}"/>
+            <TextBlock TextWrapping="Wrap" Opacity="0.7" Text="{x:Bind AutoSwitch.Status, Mode=OneWay}"/>
+            <TextBlock Text="规则（进程名或 exe 路径 → 储存位，0 = 软件模式）"/>
+            <ItemsControl ItemsSource="{x:Bind AutoSwitch.Rules}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="services:AutoSwitchRuleItem">
+                        <Grid ColumnSpacing="6" Padding="0,3">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <CheckBox IsChecked="{x:Bind Enabled, Mode=TwoWay}" MinWidth="0" ToolTipService.ToolTip="启用此规则"/>
+                            <TextBox Grid.Column="1" FontSize="12" Text="{x:Bind Match, Mode=TwoWay}" PlaceholderText="进程名或 exe 路径"/>
+                            <NumberBox Grid.Column="2" Minimum="0" Maximum="16" SpinButtonPlacementMode="Compact" Value="{x:Bind Sector, Mode=TwoWay}" ToolTipService.ToolTip="储存位"/>
+                            <Button Grid.Column="3" Content="✕" Click="DeleteRule_Click" Tag="{x:Bind}" ToolTipService.ToolTip="删除"/>
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button Content="从运行中的程序添加" HorizontalAlignment="Stretch" Click="AddRunning_Click"/>
+            <Button Content="浏览 exe…" HorizontalAlignment="Stretch" Click="BrowseExe_Click"/>
+            <Button Content="添加空规则" HorizontalAlignment="Stretch" Click="AddEmpty_Click"/>
+        </StackPanel>
+    </Expander>
+</UserControl>

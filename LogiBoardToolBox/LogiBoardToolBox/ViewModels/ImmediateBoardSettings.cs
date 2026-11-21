@@ -119,7 +119,7 @@ public partial class MainPageViewModel
         OnPropertyChanged(nameof(Configurations)); OnPropertyChanged(nameof(SelectedConfiguration));
         RefreshProfilePairChoices();
     }
-    public async Task SelectConfigurationAsync(ConfigurationChoice choice)
+    public async Task SelectConfigurationAsync(ConfigurationChoice choice, bool fast = false)
     {
         if (SelectedConfiguration?.Key == choice.Key || IsBusy) return;
         if (choice.Onboard && ProfilePairActive && CurrentProfileRoute is { } route && choice.Sector != route.FirstProfile && choice.Sector != route.SecondProfile)
@@ -154,7 +154,7 @@ public partial class MainPageViewModel
                 }
                 else
                 {
-                    var state = await memory.ActivateProfileAsync(choice.Sector);
+                    var state = await memory.ActivateProfileAsync(choice.Sector, knownEnabled: fast);
                     snapshot.Mode = state.Mode; snapshot.ActiveSector = state.ActiveSector;
                 }
             }

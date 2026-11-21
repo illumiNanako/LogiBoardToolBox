@@ -34,10 +34,22 @@ namespace LogiBoardToolBox
             UISettings.ColorValuesChanged += (_, _) => DispatcherQueue.TryEnqueue(() => AppThemeHelper.ChangeTheme(AppThemeHelper.Theme));
             AppWindow.Closing += OnClosing;
         }
-        private bool closing;
+        private bool closing, exitRequested;
+        internal void ShowFromTray()
+        {
+            AppWindow.Show();
+            if (AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter { State: Microsoft.UI.Windowing.OverlappedPresenterState.Minimized } p) p.Restore();
+            Activate();
+        }
+        internal void ExitFromTray() { exitRequested = true; Close(); }
         private async void OnClosing(Microsoft.UI.Windowing.AppWindow sender, Microsoft.UI.Windowing.AppWindowClosingEventArgs args)
         {
             if (closing) return;
+            if (!exitRequested && App.Tray is not null && Services.ForegroundProfileSwitcher.Instance.CloseToTray)
+            {
+                // Keep running in the tray so foreground auto-switching continues.
+                args.Cancel = true; AppWindow.Hide(); return;
+            }
             args.Cancel = true; closing = true;
             try { await App.MouseWorkspace.ShutdownAsync(); }
             catch (Exception ex) { Console.WriteLine("关闭时恢复设备：" + ex.Message); }
