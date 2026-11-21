@@ -16,4 +16,5 @@ namespace LogiBoardToolBox.Profiles;
 [JsonSerializable(typeof(Dictionary<string, LightingSettings>), TypeInfoPropertyName = "Animations")]
 [JsonSerializable(typeof(Dictionary<string, ProfilePairRoute>), TypeInfoPropertyName = "ProfileRoutes")]
 [JsonSerializable(typeof(MemorySnapshot))]
+[JsonSerializable(typeof(Core.Automation.AutoSwitchSettings))]
 internal sealed partial class ProfileJsonContext : JsonSerializerContext;

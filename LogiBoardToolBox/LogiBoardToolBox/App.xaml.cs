@@ -17,6 +17,7 @@ namespace LogiBoardToolBox
         /// </summary>
         public static MainWindow MainWindow { get; private set; } = null!;
         public static MainPageViewModel MouseWorkspace { get; } = new();
+        public static Services.TrayIcon? Tray { get; private set; }
 
         /// <summary>
         /// Initializes the singleton application object.  This is the first line of authored code
@@ -66,6 +67,8 @@ namespace LogiBoardToolBox
             MainWindow = new();
             MainWindow.Closed += (_, _) =>
             {
+                Services.ForegroundProfileSwitcher.Instance.Stop();
+                Tray?.Dispose(); Tray = null;
                 MouseWorkspace.Dispose();
                 SystemProfile.SaveProfile();
                 CacheProfile.SaveProfile();
@@ -80,6 +83,14 @@ namespace LogiBoardToolBox
             else if (Environment.GetCommandLineArgs().Contains("--background-start")) MainWindow.AppWindow.Show(false);
             else MainWindow.Activate();
             AppThemeHelper.MainWindow = MainWindow;
+            if (!UiVerification.IsRequested)
+            {
+                Tray = new(Path.Combine(AppContext.BaseDirectory, "Assets/appicon.ico"));
+                Tray.ShowRequested += () => MainWindow.DispatcherQueue.TryEnqueue(MainWindow.ShowFromTray);
+                Tray.ExitRequested += () => MainWindow.DispatcherQueue.TryEnqueue(MainWindow.ExitFromTray);
+                Tray.SetVisible(Services.ForegroundProfileSwitcher.Instance.CloseToTray);
+                Services.ForegroundProfileSwitcher.Instance.Start(MainWindow.DispatcherQueue);
+            }
             Console.WriteLine("应用程序已启动");
         }
     }

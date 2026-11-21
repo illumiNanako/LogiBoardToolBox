@@ -12,16 +12,31 @@ public sealed class OnboardMemory(HidPlusPlusClient client, string deviceIdentit
     private const ushort Feature = 0x8100;
     private readonly SemaphoreSlim operationGate = new(1, 1);
 
-    public async Task<(byte Mode, ushort ActiveSector)> ActivateProfileAsync(ushort sector, CancellationToken ct = default)
+    /// <param name="knownEnabled">
+    /// Caller already verified from a fresh snapshot that the slot is enabled; skips the full memory read
+    /// (~300 HID reads, about 2.5 s on a LIGHTSPEED receiver). Mode and active slot are still read live.
+    /// </param>
+    public async Task<(byte Mode, ushort ActiveSector)> ActivateProfileAsync(ushort sector, CancellationToken ct = default, bool knownEnabled = false)
     {
         await operationGate.WaitAsync(ct).ConfigureAwait(false);
         try
         {
-            var state = await ReadCoreAsync(null, ct).ConfigureAwait(false);
-            if (!state.GetProfiles().Any(p => p.Sector == sector && p.Enabled)) throw new InvalidOperationException("只能选择已启用的配置槽。");
+            byte currentMode; ushort currentSector;
+            if (knownEnabled)
+            {
+                currentMode = (await client.FeatureAsync(Feature, 2, ct: ct).ConfigureAwait(false))[0];
+                var now = await client.FeatureAsync(Feature, 4, ct: ct).ConfigureAwait(false);
+                currentSector = (ushort)((now[0] << 8) | now[1]);
+            }
+            else
+            {
+                var state = await ReadCoreAsync(null, ct).ConfigureAwait(false);
+                if (!state.GetProfiles().Any(p => p.Sector == sector && p.Enabled)) throw new InvalidOperationException("只能选择已启用的配置槽。");
+                currentMode = state.Mode; currentSector = state.ActiveSector;
+            }
             await OnboardModeTransition.StopButtonSpyAsync(client, ct).ConfigureAwait(false);
-            if (state.Mode != 1) await client.FeatureAsync(Feature, 1, [1], ct).ConfigureAwait(false);
-            if (state.ActiveSector != sector || state.Mode != 1) await client.FeatureAsync(Feature, 3, [(byte)(sector >> 8), (byte)sector], ct).ConfigureAwait(false);
+            if (currentMode != 1) await client.FeatureAsync(Feature, 1, [1], ct).ConfigureAwait(false);
+            if (currentSector != sector || currentMode != 1) await client.FeatureAsync(Feature, 3, [(byte)(sector >> 8), (byte)sector], ct).ConfigureAwait(false);
             var mode = (await client.FeatureAsync(Feature, 2, ct: ct).ConfigureAwait(false))[0];
             var active = await client.FeatureAsync(Feature, 4, ct: ct).ConfigureAwait(false);
             var actual = (ushort)((active[0] << 8) | active[1]);
