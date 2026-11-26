@@ -6,13 +6,15 @@ using LogiBoardToolBox.Core.Diagnostics;
 
 namespace LogiBoardToolBox.ViewModels;
 
-public sealed class ConfigurationChoice(bool onboard, ushort sector, string label)
+public sealed class ConfigurationChoice(bool onboard, ushort sector, string label, int preset = 0)
 {
+    /// <summary>Software preset id (1 = the original software mode); 0 for onboard slots.</summary>
+    public int Preset { get; } = onboard ? 0 : Math.Max(1, preset);
     public bool Onboard { get; } = onboard;
     public ushort Sector { get; } = sector;
-    public string Label { get; } = label;
+    public string Label { get; set; } = label;
     public bool IsSoftware => !Onboard;
-    public string Key => (Onboard ? "board-" : "software-") + Sector;
+    public string Key => Onboard ? "board-" + Sector : "software-" + Preset;
 }
 
 public partial class MainPageViewModel
@@ -29,8 +31,6 @@ public partial class MainPageViewModel
     private ImmediateSaveQueue? immediateSave;
     private int suppressSave;
     private bool shuttingDown;
-    private ProfileDraft? softwareWorkspaceDraft;
-    private Core.Lighting.LightingSettings? softwareWorkspaceLighting;
     private readonly HashSet<INotifyPropertyChanged> saveObserved = [];
     private sealed class SaveScope(MainPageViewModel vm) : IDisposable
     {
@@ -104,7 +104,7 @@ public partial class MainPageViewModel
     partial void OnSelectedConfigurationChanged(ConfigurationChoice? value)
     {
         OnPropertyChanged(nameof(IsEditingOnboard)); OnPropertyChanged(nameof(IsEditingSoftware));
-        OnPropertyChanged(nameof(CanRetryOnboardSave));
+        OnPropertyChanged(nameof(CanRetryOnboardSave)); OnPropertyChanged(nameof(ActiveSoftwarePreset));
         OnPropertyChanged(nameof(MacroTypeDescription)); OnPropertyChanged(nameof(ShowSoftwareToggleHint)); OnPropertyChanged(nameof(ShowMacroLoopHint));
         PersistenceStatus = value?.Onboard == true ? "板载配置 · 修改后自动保存" : "软件配置";
         UpdateCurrentDpiStage();
@@ -112,7 +112,7 @@ public partial class MainPageViewModel
     }
     private void RebuildConfigurations()
     {
-        Configurations.Clear(); Configurations.Add(new(false, 1, "桌面: 默认"));
+        Configurations.Clear(); LoadSoftwarePresets(); RebuildSoftwareConfigurations();
         foreach (var profile in Profiles) Configurations.Add(new(true, profile.Sector, $"板载配置 {profile.Sector}"));
         SelectedConfiguration = Configurations.FirstOrDefault(c => c.Onboard && snapshot?.Mode == 1 && c.Sector == snapshot.ActiveSector) ?? Configurations[0];
         AllowExperimental = IsEditingOnboard && IsExperimental;
@@ -131,19 +131,20 @@ public partial class MainPageViewModel
             await StopRuntimeCoreAsync();
             if (memory is null || snapshot is null) throw new InvalidOperationException("请先读取设备。");
             // A software draft must never be carried over to the same-numbered onboard slot.
-            if (IsEditingSoftware) { softwareWorkspaceDraft = CaptureCurrentDraft(); softwareWorkspaceLighting = BuildLightsyncSettings(); }
+            if (IsEditingSoftware) StashCurrentSoftwarePreset();
             drafts.Clear();
             var target = snapshot.GetProfiles().Single(p => p.Sector == choice.Sector);
             refreshingProfiles = true;
-            try { SelectedProfile = target; }
+            try { SelectedProfile = choice.Onboard || softwareDrafts.ContainsKey(choice.Preset) ? target : SoftwareBaseProfile(choice.Preset, target); }
             finally { refreshingProfiles = false; }
             SelectedConfiguration = Configurations.Single(c => c.Key == choice.Key);
             if (!choice.Onboard) MatchStoredMacros(forSoftware: true);
-            if (!choice.Onboard && softwareWorkspaceDraft is { } software)
+            if (!choice.Onboard && softwareDrafts.TryGetValue(choice.Preset, out var software))
             {
-                drafts[choice.Sector] = software; RestoreDraft(choice.Sector); drafts.Clear();
-                if (softwareWorkspaceLighting is { } lighting) LoadLightsyncSettings(lighting);
+                drafts[choice.Sector] = software.Draft; RestoreDraft(choice.Sector); drafts.Clear();
+                LoadLightsyncSettings(software.Lighting);
             }
+            else if (!choice.Onboard) ApplyStoredSoftwareExtras(choice.Preset);
             AllowExperimental = choice.Onboard && IsExperimental;
             if (choice.Onboard)
             {

@@ -92,3 +92,20 @@ public class BatteryVoltageTests
         Assert.Equal((byte)3, LogiBoardToolBox.Core.HidPlusPlus.DeviceStatusReader.DecodeVoltage([0x10, 0x00, 0x81]).Charging);
     }
 }
+
+[TestFixture]
+public class SoftwarePresetTargetTests
+{
+    [Test]
+    public void SoftwarePresetTargetsRoundTripAndStayApartFromOnboardSlots()
+    {
+        Assert.Equal(ForegroundRuleMatcher.SoftwareMode, ForegroundRuleMatcher.SoftwareTarget(1));
+        Assert.Equal((ushort)258, ForegroundRuleMatcher.SoftwareTarget(2));
+        Assert.Equal(2, ForegroundRuleMatcher.SoftwarePreset(258));
+        Assert.Equal(1, ForegroundRuleMatcher.SoftwarePreset(0));
+        Assert.True(ForegroundRuleMatcher.IsSoftwareTarget(0));
+        Assert.True(ForegroundRuleMatcher.IsSoftwareTarget(258));
+        Assert.False(ForegroundRuleMatcher.IsSoftwareTarget(5));
+        Assert.Equal((ushort)258, ForegroundRuleMatcher.Resolve([new ForegroundRule { Match = "game", Sector = 258 }], "game", null, 0));
+    }
+}

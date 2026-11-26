@@ -14,7 +14,8 @@ public partial class MainPageViewModel
     public ObservableCollection<EditorChoice> LiveReportRates { get; } = [];
     public List<EditorChoice> DpiPresets { get; } = [new("default", "默认设置"), new("fps", "第一人称视角"), new("fps-xy", "第一人称视角 XY 轴分离"), new("mmo", "MMORPG"), new("mmo-xy", "MMORPG XY 轴分离"), new("moba", "MOBA"), new("productivity", "生产力场景"), new("rts", "RTS"), new("simulation", "模拟类游戏"), new("third", "第三人称视角"), new("third-xy", "第三人称视角 XY 轴分离")];
     [ObservableProperty] public partial string SensitivityName { get; set; } = "默认设置";
-    [ObservableProperty] public partial bool AdvancedDpi { get; set; }
+    // Always shown: the X/Y column is no longer hidden behind an "高级" toggle.
+    [ObservableProperty] public partial bool AdvancedDpi { get; set; } = true;
     partial void OnAdvancedDpiChanged(bool value) { foreach (var stage in DpiStages) stage.IsAdvanced = value; }
     [ObservableProperty] public partial EditorChoice? SelectedDpiPreset { get; set; }
     [ObservableProperty] public partial EditorChoice? SelectedWirelessRate { get; set; }
@@ -134,7 +135,7 @@ public partial class MainPageViewModel
             "productivity" => [800, 1200, 1600, 2400, 4000], _ => [800, 1200, 1600, 2400, 3200]
         };
         var separate = HasIndependentAxes && SelectedDpiPreset?.Id.EndsWith("-xy") == true;
-        AdvancedDpi = separate;
+        AdvancedDpi = true;
         for (var i = 0; i < DpiStages.Count; i++) { DpiStages[i].LinkAxes = !separate; DpiStages[i].Enabled = true; DpiStages[i].Value = values[i].ToString(); DpiStages[i].ValueY = (separate ? values[i] * 3 / 4 : values[i]).ToString(); }
         DefaultDpi = 3; ShiftDpi = 1; SelectedDpiStage = DpiStages.ElementAtOrDefault(2);
     }

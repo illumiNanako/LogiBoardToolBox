@@ -9,5 +9,6 @@ public partial class MainPageViewModel
     [JsonSerializable(typeof(LuaProfile))]
     [JsonSerializable(typeof(OnboardMacroLinkFile))]
     [JsonSerializable(typeof(SoftwareSettings))]
+    [JsonSerializable(typeof(SoftwarePresetFile))]
     private sealed partial class SettingsJsonContext : JsonSerializerContext;
 }

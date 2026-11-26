@@ -127,7 +127,7 @@ public partial class MainPageViewModel : ViewModelBase, IDisposable
         onboardMacroLinks = [];
         advanced = null; lightingCapabilities = null; OnPropertyChanged(nameof(AdvancedState));
         HasLightforce = false; HasHeroCalibration = false; HasStartupEffect = false;
-        softwareWorkspaceDraft = null; softwareWorkspaceLighting = null;
+        softwareDrafts.Clear(); softwarePresetEntries = []; SoftwarePresets.Clear();
         drafts.Clear(); stagedLights.Clear();
         Configurations.Clear(); SelectedConfiguration = null;
         OnboardSaveFailed = false;
@@ -361,7 +361,7 @@ public partial class MainPageViewModel : ViewModelBase, IDisposable
                 if (Macros.Count(m => m.Name == name) == 1)
                 {
                     var rows = current.Concat(drafts.Values.SelectMany(draft => draft.Normal.Concat(draft.Shifted)));
-                    if (softwareWorkspaceDraft is { } software) rows = rows.Concat(software.Normal).Concat(software.Shifted);
+                    foreach (var (draft, _) in softwareDrafts.Values) rows = rows.Concat(draft.Normal).Concat(draft.Shifted);
                     foreach (var binding in rows.Distinct().Where(IsAssignedMacro))
                     {
                         binding.SelectedAction = ButtonBindingEditor.ActionChoices[0];

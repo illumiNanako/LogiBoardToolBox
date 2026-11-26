@@ -18,7 +18,7 @@ public sealed partial class AutoSwitchRuleItem : ObservableObject
         ? Path.GetFileNameWithoutExtension(Match.Trim().Trim('"')) : Match.Trim();
     [ObservableProperty] public partial double Sector { get; set; } = 1;
     [ObservableProperty] public partial bool Enabled { get; set; } = true;
-    public ForegroundRule ToRule() => new() { Match = Match.Trim(), Sector = (ushort)Math.Clamp(double.IsNaN(Sector) ? 1 : Sector, 0, 255), Enabled = Enabled };
+    public ForegroundRule ToRule() => new() { Match = Match.Trim(), Sector = (ushort)Math.Clamp(double.IsNaN(Sector) ? 1 : Sector, 0, ForegroundRuleMatcher.MaxTarget), Enabled = Enabled };
 }
 
 /// <summary>
@@ -75,7 +75,7 @@ public sealed partial class ForegroundProfileSwitcher : ObservableObject
     public AutoSwitchSettings Snapshot() => new()
     {
         Enabled = Enabled, CloseToTray = CloseToTray, DebounceMilliseconds = DebounceMilliseconds,
-        DefaultSector = (ushort)Math.Clamp(double.IsNaN(DefaultSector) ? 0 : DefaultSector, 0, 255),
+        DefaultSector = (ushort)Math.Clamp(double.IsNaN(DefaultSector) ? 0 : DefaultSector, 0, ForegroundRuleMatcher.MaxTarget),
         Rules = Rules.Select(r => r.ToRule()).Where(r => r.Match.Length > 0).ToList()
     };
 
@@ -148,18 +148,20 @@ public sealed partial class ForegroundProfileSwitcher : ObservableObject
         lastApp = name;
         DiagnosticLog.Record("auto-switch", "foreground", new { App = name, Exe = exe, Target = target });
         var vm = App.MouseWorkspace;
-        var software = target == ForegroundRuleMatcher.SoftwareMode;
-        var label = software ? "软件模式（桌面: 默认）" : $"板载配置 {target}";
+        var software = ForegroundRuleMatcher.IsSoftwareTarget(target);
+        var preset = software ? ForegroundRuleMatcher.SoftwarePreset(target) : 0;
+        var label = software ? vm.SoftwarePresetName(preset) : $"板载配置 {target}";
         if (!vm.HasSnapshot) { Status = $"{name} → {label} · 鼠标尚未读取"; return; }
         if (vm.IsBusy) { Status = $"{name} → {label} · 软件忙，稍后重试"; Schedule(1500); return; }
         var current = vm.SelectedConfiguration;
         var onboardNow = current?.Onboard == true && vm.OnboardMode;
-        if (!ForegroundRuleMatcher.NeedsSwitch(target, onboardNow, current?.Sector ?? 0))
-        { Status = $"{name} → {label} · 已是当前配置"; return; }
-        var choice = software ? vm.Configurations.FirstOrDefault(c => !c.Onboard) : vm.Configurations.FirstOrDefault(c => c.Onboard && c.Sector == target);
+        var already = software ? !onboardNow && current is { Onboard: false } && current.Preset == preset
+            : !ForegroundRuleMatcher.NeedsSwitch(target, onboardNow, current?.Sector ?? 0);
+        if (already) { Status = $"{name} → {label} · 已是当前配置"; return; }
+        var choice = software ? vm.Configurations.FirstOrDefault(c => !c.Onboard && c.Preset == preset) : vm.Configurations.FirstOrDefault(c => c.Onboard && c.Sector == target);
         // A disabled slot would need a flash write to enable it; auto-switch never does that.
         if (choice is null || !software && vm.Profiles.FirstOrDefault(p => p.Sector == target) is not { Enabled: true })
-        { Status = $"{name} → {label} · 该槽位不存在或未启用，已跳过"; return; }
+        { Status = $"{name} → {label} · 该配置不存在或未启用，已跳过"; return; }
         applying = true;
         try
         {
@@ -167,7 +169,7 @@ public sealed partial class ForegroundProfileSwitcher : ObservableObject
             await vm.SelectConfigurationAsync(choice, fast: true);
             var ok = vm.SelectedConfiguration?.Key == choice.Key;
             Status = ok ? $"{DateTime.Now:HH:mm:ss} {name} → {label}（{started.ElapsedMilliseconds} ms）" : $"{name} → {label} · 切换未完成：{vm.Status}";
-            if (ok) LastSwitch = $"{name} → {(software ? "软件模式" : target.ToString())}";
+            if (ok) LastSwitch = $"{name} → {(software ? label : target.ToString())}";
             DiagnosticLog.Record("auto-switch", ok ? "switched" : "switch failed", new { App = name, Exe = exe, Sector = target, Ms = started.ElapsedMilliseconds });
         }
         catch (Exception error) { Status = $"{name} → {label} · 失败：{error.Message}"; }

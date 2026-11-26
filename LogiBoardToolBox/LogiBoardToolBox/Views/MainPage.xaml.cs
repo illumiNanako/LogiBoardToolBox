@@ -132,7 +132,11 @@ public sealed partial class MainPage : Page
     private void Assignment_DragItemsStarting(object sender, DragItemsStartingEventArgs e)
     {
         if (e.Items.FirstOrDefault() is not AssignmentItem item) return;
-        e.Data.SetText(JsonSerializer.Serialize(item, LogiBoardToolBox.Profiles.ProfileJsonContext.Default.AssignmentItem)); e.Data.RequestedOperation = DataPackageOperation.Copy;
+        e.Data.SetText(JsonSerializer.Serialize(item, LogiBoardToolBox.Profiles.ProfileJsonContext.Default.AssignmentItem)); e.Data.RequestedOperation = ViewModel.CanReorderMacros ? DataPackageOperation.Copy | DataPackageOperation.Move : DataPackageOperation.Copy;
+    }
+    private async void Assignment_DragItemsCompleted(ListViewBase sender, DragItemsCompletedEventArgs e)
+    {
+        if (e.DropResult == DataPackageOperation.Move && ViewModel.CanReorderMacros) await ViewModel.ReorderMacrosAsync();
     }
     private void MouseMap_AssignmentDropped(object? sender, MouseAssignmentDrop drop)
     {

@@ -55,6 +55,12 @@ public static class ForegroundRuleMatcher
     }
 
     public const ushort SoftwareMode = 0;
+    /// <summary>Targets above this are extra software presets: 256 + preset id (preset 1 is <see cref="SoftwareMode"/>).</summary>
+    public const ushort SoftwarePresetBase = 256;
+    public const ushort MaxTarget = 1023;
+    public static bool IsSoftwareTarget(ushort target) => target == SoftwareMode || target > SoftwarePresetBase;
+    public static int SoftwarePreset(ushort target) => target == SoftwareMode ? 1 : target - SoftwarePresetBase;
+    public static ushort SoftwareTarget(int preset) => preset <= 1 ? SoftwareMode : (ushort)Math.Min(MaxTarget, SoftwarePresetBase + preset);
 
     /// <summary>
     /// Returns the onboard slot for the foreground app, or <see cref="SoftwareMode"/> (0) for host/software mode.

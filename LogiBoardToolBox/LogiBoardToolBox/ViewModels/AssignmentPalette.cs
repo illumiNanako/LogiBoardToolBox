@@ -33,8 +33,8 @@ public partial class MainPageViewModel
         SelectedAssignmentCategory ??= AssignmentCategories[3];
         RefreshAssignmentPalette();
     }
-    partial void OnSelectedAssignmentCategoryChanged(EditorChoice? value) { RefreshAssignmentPalette(); OnPropertyChanged(nameof(IsMacroCategory)); OnPropertyChanged(nameof(AssignmentHint)); OnPropertyChanged(nameof(AssignmentSearchPlaceholder)); }
-    partial void OnAssignmentSearchChanged(string value) => RefreshAssignmentPalette();
+    partial void OnSelectedAssignmentCategoryChanged(EditorChoice? value) { RefreshAssignmentPalette(); OnPropertyChanged(nameof(IsMacroCategory)); OnPropertyChanged(nameof(CanReorderMacros)); OnPropertyChanged(nameof(AssignmentHint)); OnPropertyChanged(nameof(AssignmentSearchPlaceholder)); }
+    partial void OnAssignmentSearchChanged(string value) { RefreshAssignmentPalette(); OnPropertyChanged(nameof(CanReorderMacros)); }
     partial void OnSelectedButtonChanged(ButtonBindingEditor? value)
     {
         OnPropertyChanged(nameof(SelectedButtonTitle)); OnPropertyChanged(nameof(SelectedButtonAction));
@@ -46,6 +46,17 @@ public partial class MainPageViewModel
         if (!string.IsNullOrWhiteSpace(AssignmentSearch)) items = items.Where(a => a.Name.Contains(AssignmentSearch, StringComparison.OrdinalIgnoreCase) || a.Description.Contains(AssignmentSearch, StringComparison.OrdinalIgnoreCase));
         AssignmentItems.Clear(); foreach (var item in items) AssignmentItems.Add(item);
         OnPropertyChanged(nameof(AssignmentItems));
+    }
+    public bool CanReorderMacros => IsMacroCategory && string.IsNullOrWhiteSpace(AssignmentSearch);
+    /// <summary>Applies a drag reorder of the macro palette to the macro library and saves it.</summary>
+    public async Task ReorderMacrosAsync()
+    {
+        if (!CanReorderMacros) { RefreshAssignmentPalette(); return; }
+        var order = AssignmentItems.Where(i => i.Category == "macros" && i.MacroIndex >= 0 && i.MacroIndex < Macros.Count).Select(i => Macros[i.MacroIndex]).ToList();
+        if (order.Count != Macros.Count || order.Distinct().Count() != Macros.Count) { RefreshAssignmentPalette(); return; }
+        for (var i = 0; i < order.Count; i++) { var current = Macros.IndexOf(order[i]); if (current != i) Macros.Move(current, i); }
+        try { await WriteMacroLibraryAsync(); } catch (Exception error) { ShowError(error); }
+        RefreshAssignmentPalette();
     }
     private IEnumerable<AssignmentItem> BuildAssignmentCatalog()
     {

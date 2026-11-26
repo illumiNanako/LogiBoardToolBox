@@ -170,6 +170,7 @@ public partial class MainPageViewModel
     public async Task ShutdownAsync()
     {
         Exception? error = null;
+        try { if (IsEditingSoftware) StashCurrentSoftwarePreset(); } catch (Exception failure) { DiagnosticLog.Record("software-presets", "shutdown save failed", error: failure); }
         try { await FlushImmediateSaveAsync(); }
         catch (Exception failure) { error = failure; RecordDiagnosticContext("shutdown with unsaved board draft", failure); }
         shuttingDown = true;

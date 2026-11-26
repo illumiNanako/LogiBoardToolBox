@@ -1,8 +1,6 @@
 using System.Collections.ObjectModel;
-using System.ComponentModel;
 using LogiBoardToolBox.Core.Automation;
 using LogiBoardToolBox.Services;
-using Microsoft.UI;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Windows.Storage.Pickers;
@@ -11,17 +9,33 @@ namespace LogiBoardToolBox.Controls;
 
 public sealed class ProfileCard
 {
+    /// <summary>Auto-switch target: onboard slot number, 0 for the default software preset, 256 + id for other software presets.</summary>
     public ushort Sector { get; set; }
+    public int Preset => IsSoftware ? ForegroundRuleMatcher.SoftwarePreset(Sector) : 0;
     public string Title { get; set; } = "";
     public string SlotLabel => Sector.ToString();
-    public bool IsSoftware => Sector == ForegroundRuleMatcher.SoftwareMode;
-    public bool IsOnboard => !IsSoftware;
+    public bool IsPlaceholder { get; set; }
+    public bool IsAddCard { get; set; }
+    public bool IsNormal => !IsPlaceholder && !IsAddCard;
+    public bool IsSoftware => IsNormal && ForegroundRuleMatcher.IsSoftwareTarget(Sector);
+    public bool IsOnboard => IsNormal && !IsSoftware;
+    public bool CanRename => IsNormal;
+    public bool CanDelete => IsSoftware && Preset > 1;
     public bool Enabled { get; set; } = true;
     public bool IsActive { get; set; }
     public bool IsDefault { get; set; }
     public int MacroCount { get; set; }
     public bool HasMacros => MacroCount > 0;
-    public ObservableCollection<AutoSwitchRuleItem> Apps { get; } = [];
+    public ObservableCollection<CardChip> Chips { get; } = [];
+}
+
+/// <summary>An item in a card's program row: a bound program, or the trailing "+ 添加程序" button.</summary>
+public sealed class CardChip
+{
+    public AutoSwitchRuleItem? Rule { get; set; }
+    public ProfileCard Card { get; set; } = null!;
+    public bool IsApp => Rule is not null;
+    public bool IsAdd => Rule is null;
 }
 
 /// <summary>Home page: every configuration as a card with its bound programs.</summary>
@@ -43,6 +57,7 @@ public sealed partial class ProfilesView : UserControl
     public static double CardOpacity(bool enabled) => enabled ? 1 : 0.45;
     public static string StarGlyph(bool on) => on ? "" : "";
     public static Brush StarBrush(bool on) => on ? Star : Dim;
+    private static ushort Target(double value, double fallback) => (ushort)Math.Clamp(double.IsNaN(value) ? fallback : value, 0, ForegroundRuleMatcher.MaxTarget);
 
     public ProfilesView()
     {
@@ -51,14 +66,14 @@ public sealed partial class ProfilesView : UserControl
         refresh.Tick += (_, _) => Rebuild();
         Loaded += (_, _) =>
         {
-            Workspace.PropertyChanged += Changed; Workspace.Profiles.CollectionChanged += Changed;
+            Workspace.PropertyChanged += Changed; Workspace.Profiles.CollectionChanged += Changed; Workspace.SoftwarePresets.CollectionChanged += Changed;
             AutoSwitch.PropertyChanged += Changed; AutoSwitch.Rules.CollectionChanged += Rules_Changed;
             foreach (var rule in AutoSwitch.Rules) rule.PropertyChanged += Changed;
             Rebuild();
         };
         Unloaded += (_, _) =>
         {
-            Workspace.PropertyChanged -= Changed; Workspace.Profiles.CollectionChanged -= Changed;
+            Workspace.PropertyChanged -= Changed; Workspace.Profiles.CollectionChanged -= Changed; Workspace.SoftwarePresets.CollectionChanged -= Changed;
             AutoSwitch.PropertyChanged -= Changed; AutoSwitch.Rules.CollectionChanged -= Rules_Changed;
             foreach (var rule in AutoSwitch.Rules) rule.PropertyChanged -= Changed;
         };
@@ -77,40 +92,52 @@ public sealed partial class ProfilesView : UserControl
         var vm = Workspace;
         var selected = vm.SelectedConfiguration;
         var usage = vm.HasSnapshot ? vm.GetMacroUsage() : null;
-        var defaultSector = (ushort)Math.Clamp(double.IsNaN(AutoSwitch.DefaultSector) ? 0 : AutoSwitch.DefaultSector, 0, 255);
-        var cards = new List<ProfileCard> { new() { Sector = 0, Title = "软件模式", IsActive = selected is { Onboard: false }, IsDefault = defaultSector == 0 } };
+        var defaultTarget = Target(AutoSwitch.DefaultSector, 0);
+        var cards = new List<ProfileCard>();
+        var presets = vm.SoftwarePresets.Count > 0 ? vm.SoftwarePresets.Select(p => (p.Id, p.Name)).ToList() : [(1, ViewModels.MainPageViewModel.DefaultSoftwarePresetName)];
+        foreach (var (id, name) in presets)
+        {
+            var target = ForegroundRuleMatcher.SoftwareTarget(id);
+            cards.Add(new() { Sector = target, Title = name, IsActive = selected is { Onboard: false } && selected.Preset == id, IsDefault = defaultTarget == target });
+        }
+        if (!vm.HasSnapshot) cards.Add(new() { IsPlaceholder = true });
         foreach (var profile in vm.Profiles)
         {
             var active = selected is { Onboard: true } && selected.Sector == profile.Sector;
             cards.Add(new()
             {
-                Sector = profile.Sector, Enabled = profile.Enabled, IsActive = active, IsDefault = defaultSector == profile.Sector,
+                Sector = profile.Sector, Enabled = profile.Enabled, IsActive = active, IsDefault = defaultTarget == profile.Sector,
                 Title = active && vm.SelectedProfile?.Sector == profile.Sector && vm.ProfileName.Length > 0 ? vm.ProfileName : profile.Name,
                 MacroCount = usage?.MacrosPerProfile.GetValueOrDefault(profile.Sector) ?? 0
             });
         }
+        if (vm.HasSnapshot) cards.Add(new() { IsAddCard = true });
         var rules = AutoSwitch.Rules.ToList();
-        var next = string.Join("|", cards.Select(c => $"{c.Sector},{c.Title},{c.Enabled},{c.IsActive},{c.IsDefault},{c.MacroCount}")) + "#" +
+        var next = string.Join("|", cards.Select(c => $"{c.Sector},{c.Title},{c.Enabled},{c.IsActive},{c.IsDefault},{c.MacroCount},{c.IsPlaceholder},{c.IsAddCard}")) + "#" +
                    string.Join("|", rules.Select(r => $"{r.Sector}:{r.Match}")) + $"#{usage?.UsedBytes}/{usage?.TotalBytes}";
         if (next == signature) return;
         signature = next;
-        foreach (var card in cards)
-            foreach (var rule in rules.Where(r => (ushort)Math.Clamp(double.IsNaN(r.Sector) ? 1 : r.Sector, 0, 255) == card.Sector && r.Match.Trim().Length > 0))
-                card.Apps.Add(rule);
+        foreach (var card in cards.Where(c => c.IsNormal))
+        {
+            foreach (var rule in rules.Where(r => Target(r.Sector, 1) == card.Sector && r.Match.Trim().Length > 0))
+                card.Chips.Add(new() { Rule = rule, Card = card });
+            card.Chips.Add(new() { Card = card });
+        }
         Cards.Clear(); foreach (var card in cards) Cards.Add(card);
         MacroSpacePanel.Visibility = usage is { TotalBytes: > 0 } ? Visibility.Visible : Visibility.Collapsed;
         if (usage is { TotalBytes: > 0 } u) { MacroBar.Value = (double)u.UsedBytes / u.TotalBytes; MacroText.Text = $"{u.UsedBytes:N0} / {u.TotalBytes:N0} B"; }
     }
 
     private static ConfigurationChoice? ChoiceFor(ProfileCard card) => card.IsSoftware
-        ? Workspace.Configurations.FirstOrDefault(c => !c.Onboard)
+        ? Workspace.Configurations.FirstOrDefault(c => !c.Onboard && c.Preset == card.Preset)
         : Workspace.Configurations.FirstOrDefault(c => c.Onboard && c.Sector == card.Sector);
 
     private async void Card_Tapped(object sender, TappedRoutedEventArgs e)
     {
         if (e.OriginalSource is DependencyObject source && FindParent<Button>(source) is not null) return;
-        if ((sender as FrameworkElement)?.Tag is ProfileCard card && ChoiceFor(card) is { } choice && !card.IsActive)
-            await Workspace.SelectConfigurationAsync(choice);
+        if ((sender as FrameworkElement)?.Tag is not ProfileCard card || card.IsPlaceholder) return;
+        if (card.IsAddCard) { await Workspace.AddSoftwarePresetAsync(); return; }
+        if (ChoiceFor(card) is { } choice && !card.IsActive) await Workspace.SelectConfigurationAsync(choice);
     }
 
     private static T? FindParent<T>(DependencyObject child) where T : DependencyObject
@@ -124,6 +151,16 @@ public sealed partial class ProfilesView : UserControl
         if ((sender as FrameworkElement)?.Tag is ProfileCard card) AutoSwitch.DefaultSector = card.Sector;
     }
 
+    private async void DeletePreset_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is not ProfileCard { CanDelete: true } card) return;
+        await Workspace.DeleteSoftwarePresetAsync(card.Preset);
+        if (Workspace.SoftwarePresets.Any(p => p.Id == card.Preset)) return;
+        foreach (var rule in AutoSwitch.Rules.Where(r => Target(r.Sector, 1) == card.Sector).ToList()) AutoSwitch.Rules.Remove(rule);
+        if (Target(AutoSwitch.DefaultSector, 0) == card.Sector) AutoSwitch.DefaultSector = ForegroundRuleMatcher.SoftwareMode;
+        signature = ""; Rebuild();
+    }
+
     private void RenameFlyout_Opening(object sender, object e)
     {
         if (sender is Flyout { Content: TextBox box } flyout && box.Tag is ProfileCard card) { openRename = flyout; box.Text = card.Title; box.SelectAll(); }
@@ -135,8 +172,10 @@ public sealed partial class ProfilesView : UserControl
         e.Handled = true;
         var name = box.Text.Trim();
         openRename?.Hide();
-        if (name.Length == 0 || name == card.Title || ChoiceFor(card) is not { } choice) return;
+        if (name.Length == 0 || name == card.Title) return;
         var vm = Workspace;
+        if (card.IsSoftware) { vm.RenameSoftwarePreset(card.Preset, name); signature = ""; Rebuild(); return; }
+        if (ChoiceFor(card) is not { } choice) return;
         if (vm.SelectedConfiguration?.Key != choice.Key) await vm.SelectConfigurationAsync(choice);
         if (vm.SelectedConfiguration?.Key == choice.Key) vm.ProfileName = name;
     }

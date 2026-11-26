@@ -18,49 +18,60 @@
                 <ItemsRepeater.Layout><UniformGridLayout MinItemWidth="440" MinItemHeight="196" MinRowSpacing="20" MinColumnSpacing="20" ItemsStretch="Fill" MaximumRowsOrColumns="3"/></ItemsRepeater.Layout>
                 <ItemsRepeater.ItemTemplate>
                     <DataTemplate x:DataType="local:ProfileCard">
-                        <Grid Background="#1B1C1E" CornerRadius="12" BorderThickness="2" BorderBrush="{x:Bind local:ProfilesView.CardBorder(IsActive), Mode=OneWay}" Padding="24,18,16,18" RowSpacing="14" Opacity="{x:Bind local:ProfilesView.CardOpacity(Enabled), Mode=OneWay}" Tapped="Card_Tapped" Tag="{x:Bind}">
-                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                            <Grid ColumnSpacing="6">
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                <FontIcon Glyph="&#xE7F4;" FontSize="20" Margin="0,0,6,0" Foreground="#CCCCCC" Visibility="{x:Bind IsSoftware}"/>
-                                <TextBlock Grid.Column="1" Text="{x:Bind SlotLabel}" FontSize="22" Foreground="#777777" Margin="0,0,6,0" VerticalAlignment="Center" Visibility="{x:Bind IsOnboard}"/>
-                                <TextBlock Grid.Column="2" Text="{x:Bind Title, Mode=OneWay}" FontSize="22" Foreground="White" TextTrimming="CharacterEllipsis" MaxWidth="260" VerticalAlignment="Center"/>
-                                <Button Grid.Column="3" Style="{StaticResource IconButton}" Visibility="{x:Bind IsOnboard}" ToolTipService.ToolTip="重命名" Tag="{x:Bind}" VerticalAlignment="Center">
-                                    <FontIcon Glyph="&#xE70F;" FontSize="15"/>
-                                    <Button.Flyout><Flyout Opening="RenameFlyout_Opening"><TextBox Width="280" MaxLength="16" KeyDown="RenameBox_KeyDown" Tag="{x:Bind}"/></Flyout></Button.Flyout>
-                                </Button>
-                                <Ellipse Grid.Column="4" Width="10" Height="10" Fill="#00A8F3" Margin="0,0,8,0" VerticalAlignment="Center" Visibility="{x:Bind IsActive, Mode=OneWay}" ToolTipService.ToolTip="当前"/>
-                                <Button Grid.Column="5" Style="{StaticResource IconButton}" Click="Default_Click" Tag="{x:Bind}" ToolTipService.ToolTip="无匹配程序时使用" VerticalAlignment="Center">
-                                    <FontIcon Glyph="{x:Bind local:ProfilesView.StarGlyph(IsDefault), Mode=OneWay}" FontSize="17" Foreground="{x:Bind local:ProfilesView.StarBrush(IsDefault), Mode=OneWay}"/>
-                                </Button>
-                            </Grid>
-                            <ItemsControl Grid.Row="1" ItemsSource="{x:Bind Apps}" VerticalAlignment="Top">
-                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="8"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="services:AutoSwitchRuleItem">
-                                        <Border Background="#2B2C2F" CornerRadius="14" Padding="12,4,4,4" ToolTipService.ToolTip="{x:Bind Match, Mode=OneWay}">
-                                            <StackPanel Orientation="Horizontal" Spacing="2">
-                                                <TextBlock Text="{x:Bind DisplayName, Mode=OneWay}" FontSize="15" Foreground="#DDDDDD" VerticalAlignment="Center" MaxWidth="200" TextTrimming="CharacterEllipsis"/>
-                                                <Button Style="{StaticResource IconButton}" Padding="6,4" Click="RemoveApp_Click" Tag="{x:Bind}"><FontIcon Glyph="&#xE711;" FontSize="10"/></Button>
-                                            </StackPanel>
-                                        </Border>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                            <Grid Grid.Row="2">
-                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Visibility="{x:Bind HasMacros}" ToolTipService.ToolTip="板载宏">
+                        <Grid Tapped="Card_Tapped" Tag="{x:Bind}">
+                            <!-- loading placeholder -->
+                            <Border Visibility="{x:Bind IsPlaceholder}" Background="#161618" CornerRadius="12" BorderThickness="2" BorderBrush="#26272A"><local:LoadingDots/></Border>
+                            <!-- new software preset -->
+                            <Border Visibility="{x:Bind IsAddCard}" Background="#161618" CornerRadius="12" BorderThickness="2" BorderBrush="#2C2D30" ToolTipService.ToolTip="新建软件预设">
+                                <FontIcon Glyph="&#xE710;" FontSize="34" Foreground="#6A6A6A" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <Grid Visibility="{x:Bind IsNormal}" Background="#1B1C1E" CornerRadius="12" BorderThickness="2" BorderBrush="{x:Bind local:ProfilesView.CardBorder(IsActive), Mode=OneWay}" Padding="24,18,16,18" RowSpacing="14" Opacity="{x:Bind local:ProfilesView.CardOpacity(Enabled), Mode=OneWay}">
+                                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                <Grid ColumnSpacing="6">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <FontIcon Glyph="&#xE7F4;" FontSize="20" Margin="0,0,6,0" Foreground="#CCCCCC" Visibility="{x:Bind IsSoftware}"/>
+                                    <TextBlock Grid.Column="1" Text="{x:Bind SlotLabel}" FontSize="22" Foreground="#777777" Margin="0,0,6,0" VerticalAlignment="Center" Visibility="{x:Bind IsOnboard}"/>
+                                    <TextBlock Grid.Column="2" Text="{x:Bind Title, Mode=OneWay}" FontSize="22" Foreground="White" TextTrimming="CharacterEllipsis" MaxWidth="260" VerticalAlignment="Center"/>
+                                    <Button Grid.Column="3" Style="{StaticResource IconButton}" Visibility="{x:Bind CanRename}" ToolTipService.ToolTip="重命名" Tag="{x:Bind}" VerticalAlignment="Center">
+                                        <FontIcon Glyph="&#xE70F;" FontSize="15"/>
+                                        <Button.Flyout><Flyout Opening="RenameFlyout_Opening"><TextBox Width="280" MaxLength="16" KeyDown="RenameBox_KeyDown" Tag="{x:Bind}"/></Flyout></Button.Flyout>
+                                    </Button>
+                                    <Ellipse Grid.Column="4" Width="10" Height="10" Fill="#00A8F3" Margin="0,0,8,0" VerticalAlignment="Center" Visibility="{x:Bind IsActive, Mode=OneWay}" ToolTipService.ToolTip="当前"/>
+                                    <Button Grid.Column="5" Style="{StaticResource IconButton}" Click="Default_Click" Tag="{x:Bind}" ToolTipService.ToolTip="无匹配程序时使用" VerticalAlignment="Center">
+                                        <FontIcon Glyph="{x:Bind local:ProfilesView.StarGlyph(IsDefault), Mode=OneWay}" FontSize="17" Foreground="{x:Bind local:ProfilesView.StarBrush(IsDefault), Mode=OneWay}"/>
+                                    </Button>
+                                    <Button Grid.Column="6" Style="{StaticResource IconButton}" Visibility="{x:Bind CanDelete}" Click="DeletePreset_Click" Tag="{x:Bind}" ToolTipService.ToolTip="删除" VerticalAlignment="Center">
+                                        <FontIcon Glyph="&#xE74D;" FontSize="15"/>
+                                    </Button>
+                                </Grid>
+                                <ItemsControl Grid.Row="1" ItemsSource="{x:Bind Chips}" VerticalAlignment="Top">
+                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><local:WrapPanel HorizontalSpacing="8" VerticalSpacing="8"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="local:CardChip">
+                                            <Grid>
+                                                <Border Visibility="{x:Bind IsApp}" Background="#2B2C2F" CornerRadius="14" Padding="12,4,4,4" ToolTipService.ToolTip="{x:Bind Rule.Match, Mode=OneWay}">
+                                                    <StackPanel Orientation="Horizontal" Spacing="2">
+                                                        <TextBlock Text="{x:Bind Rule.DisplayName, Mode=OneWay}" FontSize="15" Foreground="#DDDDDD" VerticalAlignment="Center" MaxWidth="200" TextTrimming="CharacterEllipsis"/>
+                                                        <Button Style="{StaticResource IconButton}" Padding="6,4" Click="RemoveApp_Click" Tag="{x:Bind Rule}"><FontIcon Glyph="&#xE711;" FontSize="10"/></Button>
+                                                    </StackPanel>
+                                                </Border>
+                                                <Button Visibility="{x:Bind IsAdd}" Background="Transparent" BorderBrush="#3A3B3E" BorderThickness="1" CornerRadius="14" Padding="10,4,12,4" MinHeight="0" Foreground="#9A9A9A" Tag="{x:Bind Card}">
+                                                    <StackPanel Orientation="Horizontal" Spacing="6"><FontIcon Glyph="&#xE710;" FontSize="11"/><TextBlock Text="添加程序" FontSize="14" VerticalAlignment="Center"/></StackPanel>
+                                                    <Button.Flyout>
+                                                        <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                                                            <MenuFlyoutItem Text="运行中的程序" Click="AddRunning_Click" Tag="{x:Bind Card}"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xE7C4;"/></MenuFlyoutItem.Icon></MenuFlyoutItem>
+                                                            <MenuFlyoutItem Text="浏览 exe" Click="BrowseExe_Click" Tag="{x:Bind Card}"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8E5;"/></MenuFlyoutItem.Icon></MenuFlyoutItem>
+                                                        </MenuFlyout>
+                                                    </Button.Flyout>
+                                                </Button>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Visibility="{x:Bind HasMacros}" ToolTipService.ToolTip="板载宏">
                                     <FontIcon Glyph="&#xE945;" FontSize="14" Foreground="#777777"/>
                                     <TextBlock Text="{x:Bind MacroCount}" FontSize="15" Foreground="#888888"/>
                                 </StackPanel>
-                                <Button HorizontalAlignment="Right" Style="{StaticResource IconButton}" Tag="{x:Bind}" ToolTipService.ToolTip="绑定程序">
-                                    <FontIcon Glyph="&#xE710;" FontSize="16"/>
-                                    <Button.Flyout>
-                                        <MenuFlyout Placement="BottomEdgeAlignedRight">
-                                            <MenuFlyoutItem Text="运行中的程序" Click="AddRunning_Click" Tag="{x:Bind}"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xE7C4;"/></MenuFlyoutItem.Icon></MenuFlyoutItem>
-                                            <MenuFlyoutItem Text="浏览 exe" Click="BrowseExe_Click" Tag="{x:Bind}"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8E5;"/></MenuFlyoutItem.Icon></MenuFlyoutItem>
-                                        </MenuFlyout>
-                                    </Button.Flyout>
-                                </Button>
                             </Grid>
                         </Grid>
                     </DataTemplate>

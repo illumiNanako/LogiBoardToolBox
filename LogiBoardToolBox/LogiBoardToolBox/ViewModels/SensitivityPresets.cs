@@ -37,7 +37,7 @@ public partial class MainPageViewModel
         sensitivityPresetId = preset.Id; SensitivityName = preset.Name;
         for (var i = 0; i < 5; i++) { var value = preset.Stages[i]; var stage = DpiStages[i]; stage.LinkAxes = false; stage.Value = SnapDpi(value.X).ToString(); stage.ValueY = SnapDpi(value.Y).ToString(); stage.Enabled = value.Enabled; stage.LinkAxes = value.Linked; }
         DefaultDpi = Math.Clamp(preset.Default, 1, 5); ShiftDpi = Math.Clamp(preset.Shift, 1, 5);
-        AdvancedDpi = preset.Stages.Any(s => !s.Linked); SelectedDpiStage = DpiStages[DefaultDpi - 1];
+        AdvancedDpi = true; SelectedDpiStage = DpiStages[DefaultDpi - 1];
         SelectedRate = ReportRates.FirstOrDefault(r => r.Id == preset.Wired) ?? SelectedRate;
         SelectedWirelessRate = WirelessReportRates.FirstOrDefault(r => r.Id == preset.Wireless) ?? SelectedWirelessRate;
     }
