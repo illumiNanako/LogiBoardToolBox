@@ -13,7 +13,9 @@ namespace LogiBoardToolBox.Services;
 
 public sealed partial class AutoSwitchRuleItem : ObservableObject
 {
-    [ObservableProperty] public partial string Match { get; set; } = "";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(DisplayName))] public partial string Match { get; set; } = "";
+    public string DisplayName => ForegroundRuleMatcher.IsPathPattern(Match) && !Match.TrimEnd().EndsWith('\\')
+        ? Path.GetFileNameWithoutExtension(Match.Trim().Trim('"')) : Match.Trim();
     [ObservableProperty] public partial double Sector { get; set; } = 1;
     [ObservableProperty] public partial bool Enabled { get; set; } = true;
     public ForegroundRule ToRule() => new() { Match = Match.Trim(), Sector = (ushort)Math.Clamp(double.IsNaN(Sector) ? 1 : Sector, 0, 255), Enabled = Enabled };
@@ -43,6 +45,7 @@ public sealed partial class ForegroundProfileSwitcher : ObservableObject
     [ObservableProperty] public partial bool CloseToTray { get; set; }
     [ObservableProperty] public partial double DefaultSector { get; set; }
     [ObservableProperty] public partial string Status { get; set; } = "未启用";
+    [ObservableProperty] public partial string LastSwitch { get; set; } = "";
     public int DebounceMilliseconds { get; private set; } = 400;
 
     private ForegroundProfileSwitcher()
@@ -164,6 +167,7 @@ public sealed partial class ForegroundProfileSwitcher : ObservableObject
             await vm.SelectConfigurationAsync(choice, fast: true);
             var ok = vm.SelectedConfiguration?.Key == choice.Key;
             Status = ok ? $"{DateTime.Now:HH:mm:ss} {name} → {label}（{started.ElapsedMilliseconds} ms）" : $"{name} → {label} · 切换未完成：{vm.Status}";
+            if (ok) LastSwitch = $"{name} → {(software ? "软件模式" : target.ToString())}";
             DiagnosticLog.Record("auto-switch", ok ? "switched" : "switch failed", new { App = name, Exe = exe, Sector = target, Ms = started.ElapsedMilliseconds });
         }
         catch (Exception error) { Status = $"{name} → {label} · 失败：{error.Message}"; }

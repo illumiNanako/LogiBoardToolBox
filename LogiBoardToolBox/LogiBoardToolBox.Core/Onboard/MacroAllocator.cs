@@ -118,3 +118,30 @@ public static partial class MacroAllocator
         ? ((data[offset + 1] << 8) | data[offset + 2], (data[offset + 3] << 8) | data[offset + 4])
         : (data[offset + 2], data[offset + 1]);
 }
+
+public sealed record MacroUsage(int UsedBytes, int TotalBytes, IReadOnlyDictionary<ushort, int> MacrosPerProfile);
+
+public static partial class MacroAllocator
+{
+    /// <summary>Bytes referenced by existing macros in the macro pages, and macro bindings per profile.</summary>
+    public static MacroUsage MeasureUsage(MemorySnapshot snapshot)
+    {
+        var caps = snapshot.Capabilities;
+        var occupied = new Dictionary<int, bool[]>();
+        FindReferencedStorage(snapshot, occupied);
+        var pages = Enumerable.Range(caps.ProfileCount + 1, Math.Max(0, caps.SectorCount - caps.ProfileCount - 1))
+            .Where(s => snapshot.Sectors.TryGetValue(s, out var data) && caps.IsValidSectorWrite(s, data, allowErased: true)).ToArray();
+        var capacity = caps.MacroPageCapacity;
+        var used = pages.Sum(s => occupied.TryGetValue(s, out var mask) ? mask.AsSpan(0, Math.Min(capacity, mask.Length)).Count(true) : 0);
+        var counts = new Dictionary<ushort, int>();
+        foreach (var profile in snapshot.GetProfiles())
+        {
+            var n = 0;
+            for (var layer = 0; layer < 2; layer++)
+                for (var i = 0; i < caps.BindingRecordCount; i++)
+                    if (ButtonBinding.IsMacro(profile.GetBinding(i, layer == 1))) n++;
+            counts[profile.Sector] = n;
+        }
+        return new(used, pages.Length * capacity, counts);
+    }
+}
