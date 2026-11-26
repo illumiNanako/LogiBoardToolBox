@@ -151,8 +151,8 @@
                         <Button HorizontalAlignment="Right" Command="{x:Bind ViewModel.ReadCommand}" ToolTipService.ToolTip="{x:Bind ViewModel.DeviceSummary, Mode=OneWay}" Background="Transparent" BorderThickness="0" Padding="8" Foreground="#8A8A8A"><FontIcon Glyph="&#xE72C;" FontSize="18"/></Button>
                         <Image Grid.Row="1" Source="{x:Bind ViewModel.DeviceImageSource, Mode=OneWay}" Height="340" Stretch="Uniform" HorizontalAlignment="Center"/>
                         <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="16" HorizontalAlignment="Center" ToolTipService.ToolTip="{x:Bind ViewModel.ChargingText, Mode=OneWay}">
-                            <FontIcon Glyph="{x:Bind local:MainPage.BatteryGlyph(ViewModel.BatteryText, ViewModel.ChargingText), Mode=OneWay}" FontSize="40" Foreground="#CCCCCC" VerticalAlignment="Center"/>
-                            <TextBlock Text="{x:Bind ViewModel.BatteryText, Mode=OneWay}" FontSize="52" FontWeight="SemiLight" Foreground="White" VerticalAlignment="Center"/>
+                            <FontIcon Glyph="{x:Bind local:MainPage.BatteryGlyph(ViewModel.BatteryText, ViewModel.ChargingText), Mode=OneWay}" FontSize="88" Foreground="#CCCCCC" VerticalAlignment="Center"/>
+                            <TextBlock Text="{x:Bind ViewModel.BatteryText, Mode=OneWay}" FontSize="52" FontWeight="SemiLight" Foreground="#CCCCCC" VerticalAlignment="Center"/>
                         </StackPanel>
                         <Grid Grid.Row="3" ColumnSpacing="12" Margin="0,8,0,0">
                             <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
