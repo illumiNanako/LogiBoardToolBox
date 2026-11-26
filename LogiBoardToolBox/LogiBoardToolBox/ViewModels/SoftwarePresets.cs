@@ -112,19 +112,7 @@ public partial class MainPageViewModel
     {
         var entry = softwarePresetEntries.FirstOrDefault(e => e.Id == preset);
         if (entry is null) return;
-        if (entry.Dpis is { } dpis && dpis.Length == DpiStages.Count)
-            for (var i = 0; i < dpis.Length; i++)
-            {
-                var stage = DpiStages[i];
-                stage.Value = dpis[i].Value; stage.LinkAxes = dpis[i].Linked; stage.ValueY = dpis[i].ValueY; stage.Enabled = dpis[i].Enabled;
-            }
-        foreach (var binding in entry.Macros)
-        {
-            var row = AllBindings.FirstOrDefault(b => b.Index == binding.Button && b.GShift == binding.GShift);
-            if (row is null || !Macros.Any(m => m.Name == binding.Macro)) continue;
-            row.SelectedAction = ButtonBindingEditor.ActionChoices.Single(c => c.Id == "macro"); row.Value = binding.Macro; row.FriendlyName = binding.Macro;
-        }
-        if (entry.Lighting is { } lighting) { try { lighting.Validate(); LoadLightsyncSettings(lighting); } catch (Exception) { } }
+        ApplyConfigurationExtras(entry.Dpis, entry.Macros, entry.Lighting);
     }
 
     private void RebuildSoftwareConfigurations()

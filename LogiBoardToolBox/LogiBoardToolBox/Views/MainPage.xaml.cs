@@ -184,7 +184,6 @@ public sealed partial class MainPage : Page
     private void OpenBoard_Click(object sender, RoutedEventArgs e) => WorkspaceTabs.SelectedIndex = 4;
     private void SettingsBack_Click(object sender, RoutedEventArgs e) => WorkspaceTabs.SelectedIndex = 0;
     private async void BoardProfile_Click(object sender, ItemClickEventArgs e) { await ViewModel.SelectConfigurationAsync(ViewModel.Configurations.Single(c => c.Onboard && c.Sector == ((MouseProfile)e.ClickedItem).Sector)); WorkspaceTabs.SelectedIndex = 0; }
-    private async void OnboardModeButton_Click(object sender, RoutedEventArgs e) => await ViewModel.SelectConfigurationAsync(ViewModel.Configurations.First(c => c.Onboard != ViewModel.OnboardMode));
     private async void Configuration_Changed(object sender, SelectionChangedEventArgs e)
     {
         if (ConfigurationPicker.SelectedItem is ConfigurationChoice choice && choice.Key != ViewModel.SelectedConfiguration?.Key) { await ViewModel.SelectConfigurationAsync(choice); ConfigurationPicker.SelectedItem = ViewModel.SelectedConfiguration; }
@@ -351,11 +350,6 @@ public sealed partial class MainPage : Page
         };
         if (await dialog.ShowAsync() == ContentDialogResult.Primary) await ViewModel.CommitAsync(plan);
     }
-    private async void Write_Click(object sender, RoutedEventArgs e)
-    {
-        try { await ConfirmAndCommitAsync(ViewModel.PrepareWrite()); }
-        catch (Exception ex) { ViewModel.ShowError(ex); }
-    }
     private void InitializePicker(object picker) => WinRT.Interop.InitializeWithWindow.Initialize(picker, WinRT.Interop.WindowNative.GetWindowHandle(App.MainWindow));
     private async void ExportBackup_Click(object sender, RoutedEventArgs e)
     {
@@ -379,6 +373,44 @@ public sealed partial class MainPage : Page
             if (plan is not null) await ConfirmAndCommitAsync(plan);
         }
         catch (Exception ex) { ViewModel.ShowError(ex); }
+    }
+    private async void ExportConfig_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var name = string.Concat(ViewModel.SelectedConfigurationName.Split(Path.GetInvalidFileNameChars()));
+            var picker = new FileSavePicker { SuggestedFileName = name.Length > 0 ? name : "配置" };
+            picker.FileTypeChoices.Add("LogiBoard 配置", new List<string> { MainPageViewModel.ConfigurationFileExtension });
+            InitializePicker(picker);
+            if (await picker.PickSaveFileAsync() is { } file) await ViewModel.ExportConfigurationAsync(file.Path);
+        }
+        catch (Exception ex) { ViewModel.ShowError(ex); }
+    }
+    private async void ImportConfig_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var picker = new FileOpenPicker(); picker.FileTypeFilter.Add(MainPageViewModel.ConfigurationFileExtension); InitializePicker(picker);
+            if (await picker.PickSingleFileAsync() is { } file) await ViewModel.ImportConfigurationAsync(file.Path);
+        }
+        catch (Exception ex) { ViewModel.ShowError(ex); }
+    }
+    /// <summary>Copies the selected software preset into an onboard slot (backup, preview and read-back included).</summary>
+    private void WriteToSlot_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement anchor) return;
+        var menu = new MenuFlyout { Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.BottomEdgeAlignedLeft };
+        foreach (var (sector, name) in ViewModel.OnboardWriteTargets)
+        {
+            var item = new MenuFlyoutItem { Text = name, Icon = new FontIcon { Glyph = "" } };
+            item.Click += async (_, _) =>
+            {
+                try { await ConfirmAndCommitAsync(ViewModel.PrepareWrite(targetSector: sector)); }
+                catch (Exception ex) { ViewModel.ShowError(ex); }
+            };
+            menu.Items.Add(item);
+        }
+        menu.ShowAt(anchor);
     }
     private async void OpenBackups_Click(object sender, RoutedEventArgs e)
     {

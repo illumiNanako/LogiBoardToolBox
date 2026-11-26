@@ -279,10 +279,19 @@ public partial class MainPageViewModel : ViewModelBase, IDisposable
             : $"已读取 {read.Sectors.Count} 个扇区。选择板载配置后，有效修改会自动保存并读回校验。";
         Log($"{device.Name} · {caps.Summary}"); UpdateCapabilities();
     }
-    public MemoryWritePlan PrepareWrite(IReadOnlyList<MemorySnapshot>? recoveryBackups = null)
+    /// <param name="targetSector">Write the editors into another onboard slot (a software preset copied to the mouse).</param>
+    public MemoryWritePlan PrepareWrite(IReadOnlyList<MemorySnapshot>? recoveryBackups = null, ushort? targetSector = null)
     {
         if (snapshot is null || SelectedProfile is null || memory is null) throw new InvalidOperationException("请先读取板载存储。");
         var profile = snapshot.GetProfiles().Single(p => p.Sector == SelectedProfile.Sector).Copy(); profile.Name = ProfileName.Trim(); profile.Enabled = ProfileEnabled;
+        if (targetSector is { } t && t != profile.Sector)
+        {
+            var slot = snapshot.GetProfiles().Single(p => p.Sector == t);
+            var source = IsEditingSoftware ? SelectedProfile : profile;
+            profile = new MouseProfile(t, slot.Enabled, source.ToBytes(), slot.FromFactory, slot.ProfileFormat)
+            { Name = IsEditingSoftware ? SoftwarePresetName(ActiveSoftwarePreset) : profile.Name };
+        }
+        else if (targetSector is not null && IsEditingSoftware) { profile = SelectedProfile.Copy(); profile.Name = SoftwarePresetName(ActiveSoftwarePreset); }
         if (snapshot.Capabilities.CanEditPerformance)
         {
             ApplyPerformanceToProfile(profile);
