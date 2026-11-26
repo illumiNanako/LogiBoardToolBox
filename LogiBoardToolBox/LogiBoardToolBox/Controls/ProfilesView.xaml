@@ -57,7 +57,7 @@
                             <Button.Flyout><Flyout Opening="RenameFlyout_Opening"><TextBox Width="280" MaxLength="16" KeyDown="RenameBox_KeyDown" Tag="{x:Bind}"/></Flyout></Button.Flyout>
                         </Button>
                         <Ellipse Grid.Column="3" Width="10" Height="10" Fill="#00A8F3" Margin="0,0,8,0" VerticalAlignment="Center" Visibility="{x:Bind IsActive, Mode=OneWay}" ToolTipService.ToolTip="当前"/>
-                        <Button Grid.Column="4" Style="{StaticResource IconButton}" Click="Default_Click" Tag="{x:Bind}" ToolTipService.ToolTip="无匹配程序时使用" VerticalAlignment="Center">
+                        <Button Grid.Column="4" Style="{StaticResource IconButton}" Click="Default_Click" Tag="{x:Bind}" ToolTipService.ToolTip="默认配置" VerticalAlignment="Center">
                             <FontIcon Glyph="{x:Bind local:ProfilesView.StarGlyph(IsDefault), Mode=OneWay}" FontSize="17" Foreground="{x:Bind local:ProfilesView.StarBrush(IsDefault), Mode=OneWay}"/>
                         </Button>
                         <Button Grid.Column="5" Style="{StaticResource IconButton}" Visibility="{x:Bind CanDelete}" Click="DeletePreset_Click" Tag="{x:Bind}" ToolTipService.ToolTip="删除" VerticalAlignment="Center">
