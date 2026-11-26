@@ -118,10 +118,10 @@
         </ScrollViewer>
         <StackPanel Grid.Column="1" Spacing="28" Padding="0,4,0,0">
             <StackPanel Spacing="6">
-                <ToggleSwitch Header="自动切换" FontSize="16" IsOn="{x:Bind AutoSwitch.Enabled, Mode=TwoWay}"/>
+                <ToggleSwitch Header="自动切换配置文件" FontSize="16" IsOn="{x:Bind AutoSwitch.Enabled, Mode=TwoWay}"/>
                 <TextBlock Text="{x:Bind AutoSwitch.LastSwitch, Mode=OneWay}" FontSize="14" Foreground="#888888" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind AutoSwitch.Status, Mode=OneWay}"/>
             </StackPanel>
-            <ToggleSwitch Header="关闭到托盘" FontSize="16" IsOn="{x:Bind AutoSwitch.CloseToTray, Mode=TwoWay}"/>
+            <ToggleSwitch Header="关闭到系统托盘" FontSize="16" IsOn="{x:Bind AutoSwitch.CloseToTray, Mode=TwoWay}"/>
             <StackPanel Spacing="10" x:Name="MacroSpacePanel">
                 <TextBlock Text="宏空间" FontSize="16" Foreground="#CCCCCC"/>
                 <ProgressBar x:Name="MacroBar" Maximum="1" Height="6" Foreground="#00A8F3"/>
