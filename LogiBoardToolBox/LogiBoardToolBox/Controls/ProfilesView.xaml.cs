@@ -142,6 +142,17 @@ public sealed partial class ProfilesView : UserControl
         if (usage is { TotalBytes: > 0 } u) { MacroBar.Value = (double)u.UsedBytes / u.TotalBytes; MacroText.Text = $"{u.UsedBytes:N0} / {u.TotalBytes:N0} B"; }
     }
 
+    public static Visibility Hoverable(bool placeholder) => placeholder ? Visibility.Collapsed : Visibility.Visible;
+
+    /// <summary>Lights the card's outline on hover; the selected card keeps its blue outline.</summary>
+    private void Card_PointerEntered(object sender, PointerRoutedEventArgs e) => SetHover(sender, true);
+    private void Card_PointerExited(object sender, PointerRoutedEventArgs e) => SetHover(sender, false);
+    private static void SetHover(object sender, bool on)
+    {
+        if (sender is not Grid { Tag: ProfileCard card } root || root.Children.LastOrDefault() is not Border ring) return;
+        ring.Opacity = on && !card.IsActive ? 1 : 0;
+    }
+
     private static ConfigurationChoice? ChoiceFor(ProfileCard card) => card.IsSoftware
         ? Workspace.Configurations.FirstOrDefault(c => !c.Onboard && c.Preset == card.Preset)
         : Workspace.Configurations.FirstOrDefault(c => c.Onboard && c.Sector == card.Sector);

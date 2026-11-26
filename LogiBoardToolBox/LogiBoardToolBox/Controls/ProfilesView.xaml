@@ -12,12 +12,29 @@
         </Style>
         <Style x:Key="AddChip" TargetType="Button">
             <Setter Property="Background" Value="Transparent"/><Setter Property="BorderBrush" Value="#3A3B3E"/><Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="15"/><Setter Property="Padding" Value="10,0,12,0"/><Setter Property="MinHeight" Value="0"/><Setter Property="Height" Value="30"/><Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="Foreground" Value="#9A9A9A"/>
+            <Setter Property="CornerRadius" Value="15"/><Setter Property="Padding" Value="10,0,12,0"/><Setter Property="MinHeight" Value="0"/><Setter Property="Height" Value="30"/><Setter Property="Foreground" Value="#9A9A9A"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Chrome" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}" Padding="{TemplateBinding Padding}">
+                            <VisualStateManager.VisualStateGroups>
+                                <VisualStateGroup x:Name="CommonStates">
+                                    <VisualState x:Name="Normal"><VisualState.Setters><Setter Target="Content.Foreground" Value="#9A9A9A"/><Setter Target="Chrome.BorderBrush" Value="#3A3B3E"/><Setter Target="Chrome.Background" Value="Transparent"/></VisualState.Setters></VisualState>
+                                    <VisualState x:Name="PointerOver"><VisualState.Setters><Setter Target="Content.Foreground" Value="White"/><Setter Target="Chrome.BorderBrush" Value="#5A5B5E"/><Setter Target="Chrome.Background" Value="#26272A"/></VisualState.Setters></VisualState>
+                                    <VisualState x:Name="Pressed"><VisualState.Setters><Setter Target="Content.Foreground" Value="#CCCCCC"/><Setter Target="Chrome.BorderBrush" Value="#5A5B5E"/><Setter Target="Chrome.Background" Value="#202124"/></VisualState.Setters></VisualState>
+                                    <VisualState x:Name="Disabled"><VisualState.Setters><Setter Target="Content.Foreground" Value="#555555"/></VisualState.Setters></VisualState>
+                                </VisualStateGroup>
+                            </VisualStateManager.VisualStateGroups>
+                            <ContentPresenter x:Name="Content" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" Foreground="#9A9A9A" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
         <UniformGridLayout x:Key="CardLayout" MinItemWidth="440" MinItemHeight="196" MinRowSpacing="20" MinColumnSpacing="20" ItemsStretch="Fill" MaximumRowsOrColumns="3"/>
         <UniformGridLayout x:Key="CardLayout2" MinItemWidth="440" MinItemHeight="196" MinRowSpacing="20" MinColumnSpacing="20" ItemsStretch="Fill" MaximumRowsOrColumns="3"/>
         <DataTemplate x:Key="CardTemplate" x:DataType="local:ProfileCard">
-            <Grid Tapped="Card_Tapped" Tag="{x:Bind}">
+            <Grid Tapped="Card_Tapped" PointerEntered="Card_PointerEntered" PointerExited="Card_PointerExited" PointerCanceled="Card_PointerExited" Tag="{x:Bind}">
                 <!-- loading placeholder -->
                 <Border Visibility="{x:Bind IsPlaceholder}" Background="#161618" CornerRadius="12" BorderThickness="2" BorderBrush="#26272A"><local:LoadingDots/></Border>
                 <!-- new software preset -->
@@ -86,6 +103,8 @@
                         <TextBlock Text="{x:Bind MacroCount}" FontSize="15" Foreground="#888888"/>
                     </StackPanel>
                 </Grid>
+                <!-- hover ring, toggled from code; sits above the card and ignores input -->
+                <Border Visibility="{x:Bind local:ProfilesView.Hoverable(IsPlaceholder)}" BorderThickness="2" BorderBrush="#959595" CornerRadius="12" Opacity="0" IsHitTestVisible="False"/>
             </Grid>
         </DataTemplate>
     </UserControl.Resources>
