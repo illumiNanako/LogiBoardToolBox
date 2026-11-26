@@ -12,7 +12,7 @@
         </Style>
         <Style x:Key="AddChip" TargetType="Button">
             <Setter Property="Background" Value="Transparent"/><Setter Property="BorderBrush" Value="#3A3B3E"/><Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="14"/><Setter Property="Padding" Value="10,4,12,4"/><Setter Property="MinHeight" Value="0"/><Setter Property="Foreground" Value="#9A9A9A"/>
+            <Setter Property="CornerRadius" Value="15"/><Setter Property="Padding" Value="10,0,12,0"/><Setter Property="MinHeight" Value="0"/><Setter Property="Height" Value="30"/><Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="Foreground" Value="#9A9A9A"/>
         </Style>
         <UniformGridLayout x:Key="CardLayout" MinItemWidth="440" MinItemHeight="196" MinRowSpacing="20" MinColumnSpacing="20" ItemsStretch="Fill" MaximumRowsOrColumns="3"/>
         <UniformGridLayout x:Key="CardLayout2" MinItemWidth="440" MinItemHeight="196" MinRowSpacing="20" MinColumnSpacing="20" ItemsStretch="Fill" MaximumRowsOrColumns="3"/>
@@ -52,21 +52,21 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="local:CardChip">
                                 <Grid>
-                                    <Border Visibility="{x:Bind IsApp}" Background="#2B2C2F" CornerRadius="14" Padding="12,4,4,4" ToolTipService.ToolTip="{x:Bind Rule.Match, Mode=OneWay}">
+                                    <Border Visibility="{x:Bind IsApp}" Background="#2B2C2F" CornerRadius="15" Height="30" Padding="12,0,4,0" ToolTipService.ToolTip="{x:Bind Rule.Match, Mode=OneWay}">
                                         <StackPanel Orientation="Horizontal" Spacing="2">
-                                            <TextBlock Text="{x:Bind Rule.DisplayName, Mode=OneWay}" FontSize="15" Foreground="#DDDDDD" VerticalAlignment="Center" MaxWidth="200" TextTrimming="CharacterEllipsis"/>
-                                            <Button Style="{StaticResource IconButton}" Padding="6,4" Click="RemoveApp_Click" Tag="{x:Bind Rule}"><FontIcon Glyph="&#xE711;" FontSize="10"/></Button>
+                                            <TextBlock Text="{x:Bind Rule.DisplayName, Mode=OneWay}" FontSize="14" TextLineBounds="Tight" Foreground="#DDDDDD" VerticalAlignment="Center" MaxWidth="200" TextTrimming="CharacterEllipsis"/>
+                                            <Button Style="{StaticResource IconButton}" Padding="6,0" Height="30" VerticalAlignment="Center" Click="RemoveApp_Click" Tag="{x:Bind Rule}"><FontIcon Glyph="&#xE711;" FontSize="10"/></Button>
                                         </StackPanel>
                                     </Border>
-                                    <Border Visibility="{x:Bind IsKey}" Background="#14324A" CornerRadius="14" Padding="10,4,4,4" Opacity="{x:Bind KeyOpacity}" ToolTipService.ToolTip="{x:Bind KeyTip}">
+                                    <Border Visibility="{x:Bind IsKey}" Background="#14324A" CornerRadius="15" Height="30" Padding="10,0,4,0" Opacity="{x:Bind KeyOpacity}" ToolTipService.ToolTip="{x:Bind KeyTip}">
                                         <StackPanel Orientation="Horizontal" Spacing="6">
                                             <FontIcon Glyph="&#xE8AB;" FontSize="12" Foreground="#65C9FF" VerticalAlignment="Center"/>
-                                            <TextBlock Text="{x:Bind KeyLabel}" FontSize="15" Foreground="#DDEEFF" VerticalAlignment="Center"/>
-                                            <Button Style="{StaticResource IconButton}" Padding="6,4" Click="RemoveKey_Click" Tag="{x:Bind Card}"><FontIcon Glyph="&#xE711;" FontSize="10"/></Button>
+                                            <TextBlock Text="{x:Bind KeyLabel}" FontSize="14" TextLineBounds="Tight" Foreground="#DDEEFF" VerticalAlignment="Center"/>
+                                            <Button Style="{StaticResource IconButton}" Padding="6,0" Height="30" VerticalAlignment="Center" Click="RemoveKey_Click" Tag="{x:Bind Card}"><FontIcon Glyph="&#xE711;" FontSize="10"/></Button>
                                         </StackPanel>
                                     </Border>
                                     <Button Visibility="{x:Bind IsAdd}" Style="{StaticResource AddChip}" Tag="{x:Bind Card}">
-                                        <StackPanel Orientation="Horizontal" Spacing="6"><FontIcon Glyph="&#xE710;" FontSize="11"/><TextBlock Text="添加程序" FontSize="14" VerticalAlignment="Center"/></StackPanel>
+                                        <StackPanel Orientation="Horizontal" Spacing="6"><FontIcon Glyph="&#xE710;" FontSize="11" VerticalAlignment="Center"/><TextBlock Text="添加程序" FontSize="14" TextLineBounds="Tight" VerticalAlignment="Center"/></StackPanel>
                                         <Button.Flyout>
                                             <MenuFlyout Placement="BottomEdgeAlignedLeft">
                                                 <MenuFlyoutItem Text="运行中的程序" Click="AddRunning_Click" Tag="{x:Bind Card}"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xE7C4;"/></MenuFlyoutItem.Icon></MenuFlyoutItem>
@@ -75,7 +75,7 @@
                                         </Button.Flyout>
                                     </Button>
                                     <Button Visibility="{x:Bind IsAddKey}" Style="{StaticResource AddChip}" Tag="{x:Bind Card}" Click="AddKey_Click">
-                                        <StackPanel Orientation="Horizontal" Spacing="6"><FontIcon Glyph="&#xE710;" FontSize="11"/><TextBlock Text="添加按键" FontSize="14" VerticalAlignment="Center"/></StackPanel>
+                                        <StackPanel Orientation="Horizontal" Spacing="6"><FontIcon Glyph="&#xE710;" FontSize="11" VerticalAlignment="Center"/><TextBlock Text="添加按键" FontSize="14" TextLineBounds="Tight" VerticalAlignment="Center"/></StackPanel>
                                     </Button>
                                 </Grid>
                             </DataTemplate>
