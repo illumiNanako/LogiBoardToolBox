@@ -133,7 +133,7 @@ public sealed partial class ProfilesView : UserControl
                 card.Chips.Add(new() { Rule = rule, Card = card });
             card.Chips.Add(new() { Card = card });
             if (!card.IsOnboard) continue;
-            if (vm.DirectButtonFor(card.Sector) is { } key) card.Chips.Add(new() { Card = card, KeyLabel = vm.DirectButtonLabel(key.Button), KeyPending = key.Pending });
+            if (vm.DirectButtonFor(card.Sector) is { } key) card.Chips.Add(new() { Card = card, KeyLabel = vm.DirectButtonLabel(key.Button, key.Shift), KeyPending = key.Pending });
             else if (vm.CanAddDirectButton(card.Sector)) card.Chips.Add(new() { Card = card, AddKey = true });
         }
         SoftwareCards.Clear(); foreach (var card in cards.Take(softwareCount)) SoftwareCards.Add(card);
@@ -194,19 +194,44 @@ public sealed partial class ProfilesView : UserControl
         if (vm.SelectedConfiguration?.Key == choice.Key) vm.ProfileName = name;
     }
 
+    /// <summary>Picker with the default layer on the left and the G-SHIFT layer on the right.</summary>
     private void AddKey_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement { Tag: ProfileCard card } anchor) return;
         var vm = Workspace;
-        var taken = vm.PendingDirectButton is { } p && p.Slot != card.Sector ? p.Button : -1;
-        var menu = new MenuFlyout { Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.BottomEdgeAlignedLeft };
-        foreach (var (button, label) in vm.DirectButtonChoices.Where(c => c.Button != taken))
+        var taken = vm.PendingDirectButton is { } p && p.Slot != card.Sector ? (p.Button, p.Shift) : (-1, false);
+        var shiftColumn = vm.HasGShiftLayer;
+        var grid = new Grid { ColumnSpacing = 4, RowSpacing = 2 };
+        grid.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
+        if (shiftColumn) grid.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
+        var flyout = new Flyout { Content = grid, Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.BottomEdgeAlignedLeft };
+        void Header(string text, int column)
         {
-            var item = new MenuFlyoutItem { Text = label, Tag = button };
-            item.Click += async (_, _) => { await vm.AddDirectButtonAsync(card.Sector, button); signature = ""; Rebuild(); };
-            menu.Items.Add(item);
+            var header = new TextBlock { Text = text, FontSize = 12, Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 136, 136, 136)), Margin = new(12, 0, 12, 6) };
+            Grid.SetColumn(header, column); grid.Children.Add(header);
         }
-        menu.ShowAt(anchor);
+        grid.RowDefinitions.Add(new() { Height = GridLength.Auto });
+        Header("默认模式", 0); if (shiftColumn) Header("G-SHIFT 模式", 1);
+        void Cell(int row, int column, int button, bool shift, string text)
+        {
+            var cell = new Button
+            {
+                Content = text, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left,
+                Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent), BorderThickness = new(0), Padding = new(12, 6, 16, 6),
+                IsEnabled = (button, shift) != taken
+            };
+            cell.Click += async (_, _) => { flyout.Hide(); await vm.AddDirectButtonAsync(card.Sector, button, shift); signature = ""; Rebuild(); };
+            Grid.SetRow(cell, row); Grid.SetColumn(cell, column); grid.Children.Add(cell);
+        }
+        var r = 1;
+        foreach (var (button, label) in vm.DirectButtonChoices)
+        {
+            grid.RowDefinitions.Add(new() { Height = GridLength.Auto });
+            Cell(r, 0, button, false, label);
+            if (shiftColumn) Cell(r, 1, button, true, MainPageViewModel.ShortButtonName(label));
+            r++;
+        }
+        flyout.ShowAt(anchor);
     }
 
     private async void RemoveKey_Click(object sender, RoutedEventArgs e)

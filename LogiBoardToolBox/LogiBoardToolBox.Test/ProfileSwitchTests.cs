@@ -88,6 +88,27 @@ public class ProfileSwitchTests
         Reject(() => ProfileSwitchPlanner.ValidateDraft(setup.Route, routed, other));
     }
 
+    [Test]
+    public void ShiftLayerKeyLeavesDefaultLayerAloneAndAllowsSameButtonOnBothLayers()
+    {
+        var before = Fixture.Create();
+        // G4 on the default layer goes to slot 1; G-SHIFT + G4 goes to slot 4.
+        var setup = ProfileSwitchPlanner.Create(before, 1, 4, 3, 3, firstShift: false, secondShift: true);
+        var routed = Applied(before, setup.Plan);
+        Assert.Equal(true, ProfileSwitchPlanner.Matches(setup.Route, routed));
+        var one = routed.GetProfiles().Single(p => p.Sector == 1); var four = routed.GetProfiles().Single(p => p.Sector == 4);
+        Assert.Equal(Convert.ToHexString(ButtonBinding.Disabled()), Convert.ToHexString(one.GetBinding(3)));
+        Assert.Equal("9008FF00", Convert.ToHexString(one.GetBinding(3, true)));
+        Assert.Equal("9009FF00", Convert.ToHexString(four.GetBinding(3)));
+        Assert.Equal(Convert.ToHexString(ButtonBinding.Disabled()), Convert.ToHexString(four.GetBinding(3, true)));
+        // Untouched layers of other buttons stay as they were.
+        Assert.Equal(Convert.ToHexString(before.GetProfiles()[0].GetBinding(4, true)), Convert.ToHexString(one.GetBinding(4, true)));
+        var restored = Applied(routed, ProfileSwitchPlanner.Remove(routed, setup.Route));
+        foreach (var p in before.Sectors.Where(p => p.Key >= 1 && p.Key <= before.Capabilities.ProfileCount))
+            Assert.Equal(Convert.ToHexString(p.Value), Convert.ToHexString(restored.Sectors[p.Key]));
+        Reject(() => ProfileSwitchPlanner.Create(before, 1, 4, 3, 3, firstShift: true, secondShift: true));
+    }
+
     private static MemorySnapshot Applied(MemorySnapshot before, MemoryWritePlan plan)
     {
         var copy = new MemorySnapshot { Description = (byte[])before.Description.Clone(), DeviceName = before.DeviceName,

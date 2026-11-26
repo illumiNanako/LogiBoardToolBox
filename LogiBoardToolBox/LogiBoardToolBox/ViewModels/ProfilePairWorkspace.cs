@@ -56,13 +56,13 @@ public partial class MainPageViewModel
         foreach (var row in AllBindings)
         {
             if (row.FriendlyName.StartsWith("直达板载配置 ", StringComparison.Ordinal)) row.FriendlyName = "";
-            if (!active || !IsEditingOnboard || route is null || row.GShift && !route.IncludeGShift ||
+            if (!active || !IsEditingOnboard || route is null ||
                 SelectedProfile?.Sector != route.FirstProfile && SelectedProfile?.Sector != route.SecondProfile) continue;
-            if (row.Index == route.FirstButton) row.FriendlyName = $"直达板载配置 {route.FirstProfile}";
-            if (row.Index == route.SecondButton) row.FriendlyName = $"直达板载配置 {route.SecondProfile}";
+            foreach (var key in ProfileSwitchPlanner.Keys(route))
+                if (row.Index == key.Button && row.GShift == key.Shift) row.FriendlyName = $"直达板载配置 {key.Target}";
         }
         if (active && route is not null)
-            PairStatus = $"已启用：{DeviceModel.ButtonName(route.FirstButton)} → 配置 {route.FirstProfile}，{DeviceModel.ButtonName(route.SecondButton)} → 配置 {route.SecondProfile}。关闭软件后有效；其他槽位内容保留。";
+            PairStatus = $"已启用：{DirectButtonLabel(route.FirstButton, route.FirstShift)} → 配置 {route.FirstProfile}，{DirectButtonLabel(route.SecondButton, route.SecondShift)} → 配置 {route.SecondProfile}。关闭软件后有效；其他槽位内容保留。";
         else if (route is not null)
             PairStatus = "设备配置与直达记录已不同步。可重新写入直达，或解除并恢复仍匹配的原按键。";
         else if (PairStatus.StartsWith("已启用：", StringComparison.Ordinal) || PairStatus.StartsWith("设备配置与直达记录", StringComparison.Ordinal))
@@ -72,8 +72,8 @@ public partial class MainPageViewModel
     }
 
     private bool IsProfileRouteButton(ButtonBindingEditor target) => IsEditingOnboard && ProfilePairActive && CurrentProfileRoute is { } route &&
-        (SelectedProfile?.Sector == route.FirstProfile || SelectedProfile?.Sector == route.SecondProfile) && (!target.GShift || route.IncludeGShift) &&
-        (target.Index == route.FirstButton || target.Index == route.SecondButton);
+        (SelectedProfile?.Sector == route.FirstProfile || SelectedProfile?.Sector == route.SecondProfile) &&
+        ProfileSwitchPlanner.Keys(route).Any(k => k.Button == target.Index && k.Shift == target.GShift);
     private void EnsureProfileRouteEditable(ButtonBindingEditor target)
     {
         if (IsProfileRouteButton(target)) throw new InvalidOperationException("此侧键用于双配置直达，请到设备设置解除直达后再分配其他功能。");
@@ -87,13 +87,13 @@ public partial class MainPageViewModel
             int.Parse(PairFirstButton?.Id ?? "-1"), int.Parse(PairSecondButton?.Id ?? "-1"), PairIncludeGShift);
     }
 
-    private async Task WriteProfilePairAsync(ushort first, ushort second, int firstButton, int secondButton, bool gShift)
+    private async Task WriteProfilePairAsync(ushort first, ushort second, int firstButton, int secondButton, bool gShift, bool firstShift = false, bool secondShift = false)
     {
         try { await FlushImmediateSaveAsync(); } catch (Exception e) { ShowError(e); return; }
         await RunAsync(async () =>
         {
             var current = snapshot ?? throw new InvalidOperationException("请先读取鼠标。");
-            var setup = ProfileSwitchPlanner.Create(current, first, second, firstButton, secondButton, gShift, AllowExperimental, CurrentProfileRoute);
+            var setup = ProfileSwitchPlanner.Create(current, first, second, firstButton, secondButton, gShift, AllowExperimental, CurrentProfileRoute, firstShift, secondShift);
             PairStatus = "正在备份并写入两个配置的直达按键…";
             await CommitProfilePairPlanAsync(setup.Plan, setup.Route);
         });
@@ -104,41 +104,44 @@ public partial class MainPageViewModel
     // The first button picked waits on its card until a second slot gets one.
 
     /// <summary>A button picked for one slot that still waits for the second slot.</summary>
-    public (ushort Slot, int Button)? PendingDirectButton { get; private set; }
+    public (ushort Slot, int Button, bool Shift)? PendingDirectButton { get; private set; }
 
     /// <summary>Side buttons that can switch slots (left, right and middle stay reserved).</summary>
     public IReadOnlyList<(int Button, string Label)> DirectButtonChoices =>
         StandardBindings.Where(b => b.Index >= 3).Select(b => (b.Index, b.Label)).ToList();
 
+    public bool HasGShiftLayer => snapshot?.Capabilities.HasGShift == true;
+
     public static string ShortButtonName(string label) => label.Trim().Split(' ', 2)[0];
 
     /// <summary>The direct-switch button shown on a slot's card, and whether it is only waiting for its pair.</summary>
-    public (int Button, bool Pending)? DirectButtonFor(ushort slot)
+    public (int Button, bool Shift, bool Pending)? DirectButtonFor(ushort slot)
     {
         if (CurrentProfileRoute is { } route)
-            return slot == route.FirstProfile ? (route.FirstButton, false) : slot == route.SecondProfile ? (route.SecondButton, false) : null;
-        return PendingDirectButton is { } p && p.Slot == slot ? (p.Button, true) : null;
+            return slot == route.FirstProfile ? (route.FirstButton, route.FirstShift, false) : slot == route.SecondProfile ? (route.SecondButton, route.SecondShift, false) : null;
+        return PendingDirectButton is { } p && p.Slot == slot ? (p.Button, p.Shift, true) : null;
     }
 
     public bool CanAddDirectButton(ushort slot) => snapshot?.Capabilities is { CanEditProfiles: true, ProfileCount: >= 2 } && CurrentProfileRoute is null && DirectButtonFor(slot) is null;
 
-    public string DirectButtonLabel(int button) => ShortButtonName(StandardBindings.FirstOrDefault(b => b.Index == button)?.Label ?? DeviceModel.ButtonName(button));
+    public string DirectButtonLabel(int button, bool shift = false) =>
+        (shift ? "G-SHIFT + " : "") + ShortButtonName(StandardBindings.FirstOrDefault(b => b.Index == button)?.Label ?? DeviceModel.ButtonName(button));
 
-    public async Task AddDirectButtonAsync(ushort slot, int button)
+    public async Task AddDirectButtonAsync(ushort slot, int button, bool shift)
     {
-        if (!CanAddDirectButton(slot)) return;
+        if (!CanAddDirectButton(slot) || shift && !HasGShiftLayer) return;
         if (PendingDirectButton is not { } pending || pending.Slot == slot)
         {
-            PendingDirectButton = (slot, button); OnPropertyChanged(nameof(PendingDirectButton));
+            PendingDirectButton = (slot, button, shift); OnPropertyChanged(nameof(PendingDirectButton));
             return;
         }
-        if (pending.Button == button) return;
+        if (pending.Button == button && pending.Shift == shift) return;
         if (!IsEditingOnboard && Configurations.FirstOrDefault(c => c.Onboard && c.Sector == pending.Slot) is { } choice)
         {
             await SelectConfigurationAsync(choice);
             if (!IsEditingOnboard) return;
         }
-        await WriteProfilePairAsync(pending.Slot, slot, pending.Button, button, false);
+        await WriteProfilePairAsync(pending.Slot, slot, pending.Button, button, false, pending.Shift, shift);
         if (CurrentProfileRoute is not null) { PendingDirectButton = null; OnPropertyChanged(nameof(PendingDirectButton)); }
     }
 
