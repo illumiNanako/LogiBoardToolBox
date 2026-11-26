@@ -65,6 +65,7 @@ public static class ButtonBinding
         if (IsMacro(binding)) return (binding[0] >> 4) switch { 1 => "停止板载宏", 3 => "触发宏", _ => "板载宏" };
         var description = Describe(binding);
         if (binding[0] == 0x80 && binding[1] == 3) return ConsumerName((ushort)((binding[2] << 8) | binding[3])) ?? "其他媒体功能";
+        if (binding[0] == 0x80 && binding[1] == 2 && !description.Contains("0x", StringComparison.OrdinalIgnoreCase)) return Macros.HidKeys.ToDisplay(description);
         if (description.Contains("0x", StringComparison.OrdinalIgnoreCase))
             return binding[0] == 0x90 ? "其他鼠标功能" : binding[0] == 0x80 && binding[1] == 2 ? "自定义快捷键" : "鼠标组合按键";
         return description.StartsWith("原始绑定", StringComparison.Ordinal) || description == Convert.ToHexString(binding) ? "其他绑定" : description;

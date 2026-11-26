@@ -223,7 +223,8 @@ public sealed partial class MainPage : Page
         if (WorkspaceTabs.SelectedIndex == 3) ViewModel.RefreshLightsyncBindings();
         if (MacroOverlay is not null) { MacroOverlay.Visibility = WorkspaceTabs.SelectedIndex == 1 ? Visibility.Visible : Visibility.Collapsed; if (WorkspaceTabs.SelectedIndex == 1) MacroEditorHost.BeginEdit(); else StopRecording(); }
         if (SettingsOverlay is not null) SettingsOverlay.Visibility = WorkspaceTabs.SelectedIndex == 4 ? Visibility.Visible : Visibility.Collapsed;
-        foreach (var button in new[] { ProfilesNav, AssignmentsNav, PerformanceNav, LightsyncNav })
+        if (BackupOverlay is not null) BackupOverlay.Visibility = WorkspaceTabs.SelectedIndex == 6 ? Visibility.Visible : Visibility.Collapsed;
+        foreach (var button in new[] { ProfilesNav, AssignmentsNav, PerformanceNav, LightsyncNav, DeviceNav, BackupNav })
         {
             var selected = int.Parse(button.Tag.ToString()!) == WorkspaceTabs.SelectedIndex;
             button.Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(selected ? Windows.UI.Color.FromArgb(255, 0, 158, 255) : Microsoft.UI.Colors.Transparent);

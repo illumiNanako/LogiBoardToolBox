@@ -64,4 +64,23 @@ public static class HidKeys
         if (usage != 0) parts.Add(Keys.FirstOrDefault(k => k.Value == usage).Key ?? $"0x{usage:X2}");
         return string.Join('+', parts);
     }
+
+    private static readonly Dictionary<string, string> Symbols = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Minus"] = "-", ["Equal"] = "=", ["LeftBracket"] = "[", ["RightBracket"] = "]", ["Backslash"] = "\\",
+        ["Semicolon"] = ";", ["Quote"] = "'", ["Grave"] = "`", ["Comma"] = ",", ["Period"] = ".", ["Slash"] = "/",
+        ["NumpadAdd"] = "Num +", ["NumpadSubtract"] = "Num -", ["NumpadMultiply"] = "Num *", ["NumpadDivide"] = "Num /",
+        ["NumpadDecimal"] = "Num .", ["NumpadEnter"] = "Num Enter",
+        ["Up"] = "↑", ["Down"] = "↓", ["Left"] = "←", ["Right"] = "→"
+    };
+
+    /// <summary>Display form of a chord: symbol keys shown as the symbol (Comma → ","), for UI labels only.</summary>
+    public static string ToDisplay(string chord)
+    {
+        if (string.IsNullOrEmpty(chord)) return chord;
+        var parts = chord.Split('+', StringSplitOptions.TrimEntries);
+        if (parts.Any(p => p.Length == 0)) return chord;
+        return string.Join("+", parts.Select(p => Symbols.TryGetValue(p, out var symbol) ? symbol :
+            p.StartsWith("Numpad", StringComparison.OrdinalIgnoreCase) && p.Length == 7 && char.IsDigit(p[6]) ? "Num " + p[6] : p));
+    }
 }

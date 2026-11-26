@@ -56,3 +56,17 @@ public class ForegroundRuleTests
         Assert.Equal(false, ForegroundRuleMatcher.NeedsSwitch(0, false, 1));
     }
 }
+
+[TestFixture]
+public class KeyDisplayTests
+{
+    [Test]
+    public void SymbolKeysDisplayAsSymbols()
+    {
+        Assert.Equal(",", LogiBoardToolBox.Core.Macros.HidKeys.ToDisplay("Comma"));
+        Assert.Equal("Ctrl+/", LogiBoardToolBox.Core.Macros.HidKeys.ToDisplay("Ctrl+Slash"));
+        Assert.Equal("Num 5", LogiBoardToolBox.Core.Macros.HidKeys.ToDisplay("Numpad5"));
+        Assert.Equal("Ctrl+C", LogiBoardToolBox.Core.Macros.HidKeys.ToDisplay("Ctrl+C"));
+        Assert.Equal(";", LogiBoardToolBox.Core.Onboard.ButtonBinding.DescribeForDisplay(Convert.FromHexString("80020033")));
+    }
+}

@@ -93,7 +93,7 @@ public partial class MainPageViewModel
                 if (IsEditingOnboard) _ = macro.Compile(snapshot?.Capabilities);
             }
             target.SelectedAction = ButtonBindingEditor.ActionChoices.Single(c => c.Id == item.Action);
-            target.Value = item.Value; target.FriendlyName = item.Name;
+            target.Value = item.Value; target.FriendlyName = item.Category == "keys" ? Core.Macros.HidKeys.ToDisplay(item.Value) : item.Name;
             OnPropertyChanged(nameof(SelectedButtonAction));
             StatusTitle = "按键分配已更新";
             Status = IsEditingOnboard ? $"{target.Label} → {item.Name}。有效更改将自动写入并读回校验。"
