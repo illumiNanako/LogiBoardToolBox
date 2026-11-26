@@ -70,3 +70,25 @@ public class KeyDisplayTests
         Assert.Equal(";", LogiBoardToolBox.Core.Onboard.ButtonBinding.DescribeForDisplay(Convert.FromHexString("80020033")));
     }
 }
+
+[TestFixture]
+public class BatteryVoltageTests
+{
+    [Test]
+    public void EstimatesPercentFromVoltageCurve()
+    {
+        Assert.Equal(100, LogiBoardToolBox.Core.HidPlusPlus.DeviceStatusReader.EstimatePercent(4200));
+        Assert.Equal(80, LogiBoardToolBox.Core.HidPlusPlus.DeviceStatusReader.EstimatePercent(3989));
+        Assert.Equal(55, LogiBoardToolBox.Core.HidPlusPlus.DeviceStatusReader.EstimatePercent(3835));
+        Assert.Equal(0, LogiBoardToolBox.Core.HidPlusPlus.DeviceStatusReader.EstimatePercent(3400));
+    }
+
+    [Test]
+    public void DecodesVoltageReplyAndChargeFlags()
+    {
+        var (mv, percent, charging) = LogiBoardToolBox.Core.HidPlusPlus.DeviceStatusReader.DecodeVoltage([0x0F, 0x95, 0x00, 0, 0, 0]);
+        Assert.Equal(3989, mv); Assert.Equal(80, percent); Assert.Equal((byte)0, charging);
+        Assert.Equal((byte)1, LogiBoardToolBox.Core.HidPlusPlus.DeviceStatusReader.DecodeVoltage([0x10, 0x00, 0x80]).Charging);
+        Assert.Equal((byte)3, LogiBoardToolBox.Core.HidPlusPlus.DeviceStatusReader.DecodeVoltage([0x10, 0x00, 0x81]).Charging);
+    }
+}

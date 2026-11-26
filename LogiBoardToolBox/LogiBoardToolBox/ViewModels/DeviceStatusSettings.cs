@@ -13,7 +13,7 @@ public partial class MainPageViewModel
         try
         {
             var status = await DeviceStatusReader.ReadAsync(client!);
-            BatteryText = status.Battery is int percent ? percent + "%" : "未提供";
+            BatteryText = status.Battery is int percent ? (status.Millivolts is null ? "" : "≈") + percent + "%" : "未提供";
             ChargingText = status.Charging switch { 0 => "电池供电", 1 => "正在充电", 2 => "缓慢充电", 3 => "已充满", 4 => "充电异常", _ => "" };
             FirmwareText = string.IsNullOrEmpty(status.Firmware) ? "设备未提供版本" : SelectedDevice?.Name + " : " + status.Firmware;
         }

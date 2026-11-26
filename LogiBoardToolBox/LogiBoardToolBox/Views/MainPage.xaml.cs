@@ -233,6 +233,20 @@ public sealed partial class MainPage : Page
     }
     private bool openedHome;
     public static MainPage? Current { get; private set; }
+
+    public static Visibility AnyVisible(bool a, bool b, bool c) => a || b || c ? Visibility.Visible : Visibility.Collapsed;
+    public static int SpanWhenAlone(bool a, bool b, bool c) => a || b || c ? 1 : 2;
+    public static string ShortFirmware(string text) => text?.Contains(':') == true ? text[(text.LastIndexOf(':') + 1)..].Trim() : text ?? "";
+
+    /// <summary>Segoe battery glyph (E850-E859, E83F full; E85A+ charging) from the status texts.</summary>
+    public static string BatteryGlyph(string battery, string charging)
+    {
+        var digits = new string((battery ?? "").Where(char.IsDigit).ToArray());
+        if (!int.TryParse(digits, out var percent)) return "";
+        var step = Math.Clamp((int)Math.Round(percent / 10.0), 0, 10);
+        if (charging is "正在充电" or "缓慢充电") return ((char)(0xE85A + Math.Min(step, 9))).ToString();
+        return step == 10 ? "" : ((char)(0xE850 + step)).ToString();
+    }
     public MainPageViewModel ViewModel => App.MouseWorkspace;
     public MainPage()
     {
