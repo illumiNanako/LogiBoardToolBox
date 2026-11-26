@@ -117,7 +117,7 @@ public sealed partial class ProfilesView : UserControl
             cards.Add(new()
             {
                 Sector = profile.Sector, Enabled = profile.Enabled, IsActive = active, IsDefault = defaultTarget == profile.Sector,
-                Title = active && vm.SelectedProfile?.Sector == profile.Sector && vm.ProfileName.Length > 0 ? vm.ProfileName : profile.Name,
+                Title = (active && vm.SelectedProfile?.Sector == profile.Sector ? vm.ProfileName : profile.Name).Trim() is { Length: > 0 } title ? title : $"板载配置 {profile.Sector}",
                 MacroCount = usage?.MacrosPerProfile.GetValueOrDefault(profile.Sector) ?? 0
             });
         }
@@ -197,7 +197,7 @@ public sealed partial class ProfilesView : UserControl
         e.Handled = true;
         var name = box.Text.Trim();
         openRename?.Hide();
-        if (name.Length == 0 || name == card.Title) return;
+        if (name == card.Title) return;
         var vm = Workspace;
         if (card.IsSoftware) { vm.RenameSoftwarePreset(card.Preset, name); signature = ""; Rebuild(); return; }
         if (ChoiceFor(card) is not { } choice) return;

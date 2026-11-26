@@ -30,7 +30,8 @@ public partial class MainPageViewModel
     private sealed record SoftwarePresetEntry(int Id, string Name, string? Profile, SoftwarePresetBinding[] Macros, Core.Lighting.LightingSettings? Lighting, SoftwarePresetDpi[]? Dpis = null);
     private sealed record SoftwarePresetFile(List<SoftwarePresetEntry> Presets);
 
-    public string SoftwarePresetName(int id) => SoftwarePresets.FirstOrDefault(p => p.Id == id)?.Name ?? (id == 1 ? DefaultSoftwarePresetName : $"软件预设 {id}");
+    public string SoftwarePresetName(int id) => SoftwarePresets.FirstOrDefault(p => p.Id == id)?.Name ?? DefaultPresetName(id);
+    private static string DefaultPresetName(int id) => id == 1 ? DefaultSoftwarePresetName : $"软件预设 {id}";
 
     private string SoftwarePresetsPath() => Path.Combine(dataDirectory, "software-presets-" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(SelectedDevice!.Identity)))[..12] + ".json");
 
@@ -46,7 +47,7 @@ public partial class MainPageViewModel
         softwarePresetEntries = softwarePresetEntries.Where(e => e.Id >= 1).DistinctBy(e => e.Id).OrderBy(e => e.Id).ToList();
         if (!softwarePresetEntries.Any(e => e.Id == 1)) softwarePresetEntries.Insert(0, new(1, DefaultSoftwarePresetName, null, [], null));
         SoftwarePresets.Clear();
-        foreach (var entry in softwarePresetEntries) SoftwarePresets.Add(new(entry.Id, string.IsNullOrWhiteSpace(entry.Name) || entry.Name == "软件模式" ? (entry.Id == 1 ? DefaultSoftwarePresetName : $"软件预设 {entry.Id}") : entry.Name));
+        foreach (var entry in softwarePresetEntries) SoftwarePresets.Add(new(entry.Id, string.IsNullOrWhiteSpace(entry.Name) || entry.Name == "软件模式" ? DefaultPresetName(entry.Id) : entry.Name));
     }
 
     private void WriteSoftwarePresets()
@@ -139,7 +140,8 @@ public partial class MainPageViewModel
     public void RenameSoftwarePreset(int id, string name)
     {
         name = name.Trim();
-        if (name.Length == 0 || SoftwarePresets.FirstOrDefault(p => p.Id == id) is not { } preset) return;
+        if (name.Length == 0) name = DefaultPresetName(id);
+        if (SoftwarePresets.FirstOrDefault(p => p.Id == id) is not { } preset) return;
         preset.Name = name;
         var index = softwarePresetEntries.FindIndex(e => e.Id == id);
         if (index >= 0) softwarePresetEntries[index] = softwarePresetEntries[index] with { Name = name };
