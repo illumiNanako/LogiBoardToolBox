@@ -228,6 +228,7 @@ public sealed partial class MainPage : Page
         if (MacroOverlay is not null) { MacroOverlay.Visibility = WorkspaceTabs.SelectedIndex == 1 ? Visibility.Visible : Visibility.Collapsed; if (WorkspaceTabs.SelectedIndex == 1) MacroEditorHost.BeginEdit(); else StopRecording(); }
         if (SettingsOverlay is not null) SettingsOverlay.Visibility = WorkspaceTabs.SelectedIndex == 4 ? Visibility.Visible : Visibility.Collapsed;
         if (BackupOverlay is not null) BackupOverlay.Visibility = WorkspaceTabs.SelectedIndex == 6 ? Visibility.Visible : Visibility.Collapsed;
+        if (ConfigurationPickerHost is not null) ConfigurationPickerHost.Visibility = WorkspaceTabs.SelectedIndex == 5 ? Visibility.Collapsed : Visibility.Visible;
         foreach (var button in new[] { ProfilesNav, AssignmentsNav, PerformanceNav, LightsyncNav, DeviceNav, BackupNav })
         {
             var selected = int.Parse(button.Tag.ToString()!) == WorkspaceTabs.SelectedIndex;
