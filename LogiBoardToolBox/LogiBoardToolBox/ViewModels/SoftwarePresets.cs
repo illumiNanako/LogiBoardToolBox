@@ -5,7 +5,7 @@ using LogiBoardToolBox.Core.Onboard;
 
 namespace LogiBoardToolBox.ViewModels;
 
-/// <summary>A named software-mode configuration (host mode). Preset 1 is the original "软件模式".</summary>
+/// <summary>A named software-mode configuration (host mode). Preset 1 is the default "软件预设".</summary>
 public sealed class SoftwarePresetInfo(int id, string name)
 {
     public int Id { get; } = id;
@@ -18,7 +18,7 @@ public sealed class SoftwarePresetInfo(int id, string name)
 /// </summary>
 public partial class MainPageViewModel
 {
-    public const string DefaultSoftwarePresetName = "软件模式";
+    public const string DefaultSoftwarePresetName = "软件预设";
     public ObservableCollection<SoftwarePresetInfo> SoftwarePresets { get; } = [];
     private readonly Dictionary<int, (ProfileDraft Draft, Core.Lighting.LightingSettings Lighting)> softwareDrafts = [];
     private List<SoftwarePresetEntry> softwarePresetEntries = [];
@@ -46,7 +46,7 @@ public partial class MainPageViewModel
         softwarePresetEntries = softwarePresetEntries.Where(e => e.Id >= 1).DistinctBy(e => e.Id).OrderBy(e => e.Id).ToList();
         if (!softwarePresetEntries.Any(e => e.Id == 1)) softwarePresetEntries.Insert(0, new(1, DefaultSoftwarePresetName, null, [], null));
         SoftwarePresets.Clear();
-        foreach (var entry in softwarePresetEntries) SoftwarePresets.Add(new(entry.Id, string.IsNullOrWhiteSpace(entry.Name) ? $"软件预设 {entry.Id}" : entry.Name));
+        foreach (var entry in softwarePresetEntries) SoftwarePresets.Add(new(entry.Id, string.IsNullOrWhiteSpace(entry.Name) || entry.Name == "软件模式" ? (entry.Id == 1 ? DefaultSoftwarePresetName : $"软件预设 {entry.Id}") : entry.Name));
     }
 
     private void WriteSoftwarePresets()
@@ -130,7 +130,7 @@ public partial class MainPageViewModel
     private void RebuildSoftwareConfigurations()
     {
         foreach (var preset in SoftwarePresets)
-            Configurations.Add(new(false, 1, preset.Id == 1 ? "桌面: 默认" : preset.Name, preset.Id));
+            Configurations.Add(new(false, 1, preset.Name, preset.Id));
     }
 
     public async Task<int?> AddSoftwarePresetAsync()
@@ -155,7 +155,7 @@ public partial class MainPageViewModel
         preset.Name = name;
         var index = softwarePresetEntries.FindIndex(e => e.Id == id);
         if (index >= 0) softwarePresetEntries[index] = softwarePresetEntries[index] with { Name = name };
-        if (id > 1 && Configurations.FirstOrDefault(c => !c.Onboard && c.Preset == id) is { } choice) choice.Label = name;
+        if (Configurations.FirstOrDefault(c => !c.Onboard && c.Preset == id) is { } choice) choice.Label = name;
         WriteSoftwarePresets();
         OnPropertyChanged(nameof(SoftwarePresets));
     }

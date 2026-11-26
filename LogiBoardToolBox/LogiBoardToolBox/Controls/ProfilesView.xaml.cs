@@ -13,7 +13,6 @@ public sealed class ProfileCard
     public ushort Sector { get; set; }
     public int Preset => IsSoftware ? ForegroundRuleMatcher.SoftwarePreset(Sector) : 0;
     public string Title { get; set; } = "";
-    public string SlotLabel => Sector.ToString();
     public bool IsPlaceholder { get; set; }
     public bool IsAddCard { get; set; }
     public bool IsNormal => !IsPlaceholder && !IsAddCard;
@@ -34,8 +33,16 @@ public sealed class CardChip
 {
     public AutoSwitchRuleItem? Rule { get; set; }
     public ProfileCard Card { get; set; } = null!;
+    /// <summary>Direct-switch button shown on an onboard card (null for program chips).</summary>
+    public string? KeyLabel { get; set; }
+    public bool KeyPending { get; set; }
+    public bool AddKey { get; set; }
     public bool IsApp => Rule is not null;
-    public bool IsAdd => Rule is null;
+    public bool IsKey => KeyLabel is not null;
+    public bool IsAddKey => AddKey;
+    public bool IsAdd => Rule is null && KeyLabel is null && !AddKey;
+    public double KeyOpacity => KeyPending ? 0.5 : 1;
+    public string KeyTip => KeyPending ? "等待另一个板载配置的按键" : "按下切换到此配置";
 }
 
 /// <summary>Home page: every configuration as a card with its bound programs.</summary>
@@ -49,7 +56,8 @@ public sealed partial class ProfilesView : UserControl
     private string signature = "";
     private Flyout? openRename;
 
-    public ObservableCollection<ProfileCard> Cards { get; } = [];
+    public ObservableCollection<ProfileCard> SoftwareCards { get; } = [];
+    public ObservableCollection<ProfileCard> OnboardCards { get; } = [];
     public ForegroundProfileSwitcher AutoSwitch { get; } = ForegroundProfileSwitcher.Instance;
     private static MainPageViewModel Workspace => App.MouseWorkspace;
 
@@ -100,6 +108,8 @@ public sealed partial class ProfilesView : UserControl
             var target = ForegroundRuleMatcher.SoftwareTarget(id);
             cards.Add(new() { Sector = target, Title = name, IsActive = selected is { Onboard: false } && selected.Preset == id, IsDefault = defaultTarget == target });
         }
+        if (vm.HasSnapshot) cards.Add(new() { IsAddCard = true });
+        var softwareCount = cards.Count;
         if (!vm.HasSnapshot) cards.Add(new() { IsPlaceholder = true });
         foreach (var profile in vm.Profiles)
         {
@@ -111,10 +121,10 @@ public sealed partial class ProfilesView : UserControl
                 MacroCount = usage?.MacrosPerProfile.GetValueOrDefault(profile.Sector) ?? 0
             });
         }
-        if (vm.HasSnapshot) cards.Add(new() { IsAddCard = true });
         var rules = AutoSwitch.Rules.ToList();
         var next = string.Join("|", cards.Select(c => $"{c.Sector},{c.Title},{c.Enabled},{c.IsActive},{c.IsDefault},{c.MacroCount},{c.IsPlaceholder},{c.IsAddCard}")) + "#" +
-                   string.Join("|", rules.Select(r => $"{r.Sector}:{r.Match}")) + $"#{usage?.UsedBytes}/{usage?.TotalBytes}";
+                   string.Join("|", rules.Select(r => $"{r.Sector}:{r.Match}")) + $"#{usage?.UsedBytes}/{usage?.TotalBytes}#" +
+                   string.Join("|", cards.Where(c => c.IsOnboard).Select(c => $"{vm.DirectButtonFor(c.Sector)}{vm.CanAddDirectButton(c.Sector)}")) + vm.PendingDirectButton;
         if (next == signature) return;
         signature = next;
         foreach (var card in cards.Where(c => c.IsNormal))
@@ -122,8 +132,12 @@ public sealed partial class ProfilesView : UserControl
             foreach (var rule in rules.Where(r => Target(r.Sector, 1) == card.Sector && r.Match.Trim().Length > 0))
                 card.Chips.Add(new() { Rule = rule, Card = card });
             card.Chips.Add(new() { Card = card });
+            if (!card.IsOnboard) continue;
+            if (vm.DirectButtonFor(card.Sector) is { } key) card.Chips.Add(new() { Card = card, KeyLabel = vm.DirectButtonLabel(key.Button), KeyPending = key.Pending });
+            else if (vm.CanAddDirectButton(card.Sector)) card.Chips.Add(new() { Card = card, AddKey = true });
         }
-        Cards.Clear(); foreach (var card in cards) Cards.Add(card);
+        SoftwareCards.Clear(); foreach (var card in cards.Take(softwareCount)) SoftwareCards.Add(card);
+        OnboardCards.Clear(); foreach (var card in cards.Skip(softwareCount)) OnboardCards.Add(card);
         MacroSpacePanel.Visibility = usage is { TotalBytes: > 0 } ? Visibility.Visible : Visibility.Collapsed;
         if (usage is { TotalBytes: > 0 } u) { MacroBar.Value = (double)u.UsedBytes / u.TotalBytes; MacroText.Text = $"{u.UsedBytes:N0} / {u.TotalBytes:N0} B"; }
     }
@@ -178,6 +192,28 @@ public sealed partial class ProfilesView : UserControl
         if (ChoiceFor(card) is not { } choice) return;
         if (vm.SelectedConfiguration?.Key != choice.Key) await vm.SelectConfigurationAsync(choice);
         if (vm.SelectedConfiguration?.Key == choice.Key) vm.ProfileName = name;
+    }
+
+    private void AddKey_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: ProfileCard card } anchor) return;
+        var vm = Workspace;
+        var taken = vm.PendingDirectButton is { } p && p.Slot != card.Sector ? p.Button : -1;
+        var menu = new MenuFlyout { Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.BottomEdgeAlignedLeft };
+        foreach (var (button, label) in vm.DirectButtonChoices.Where(c => c.Button != taken))
+        {
+            var item = new MenuFlyoutItem { Text = label, Tag = button };
+            item.Click += async (_, _) => { await vm.AddDirectButtonAsync(card.Sector, button); signature = ""; Rebuild(); };
+            menu.Items.Add(item);
+        }
+        menu.ShowAt(anchor);
+    }
+
+    private async void RemoveKey_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is not ProfileCard card) return;
+        await Workspace.RemoveDirectButtonAsync(card.Sector);
+        signature = ""; Rebuild();
     }
 
     private void RemoveApp_Click(object sender, RoutedEventArgs e)

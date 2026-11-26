@@ -83,16 +83,70 @@ public partial class MainPageViewModel
     private async Task ApplyProfilePairAsync()
     {
         if (!CanConfigureProfilePair) return;
+        await WriteProfilePairAsync(ushort.Parse(PairFirstProfile?.Id ?? "0"), ushort.Parse(PairSecondProfile?.Id ?? "0"),
+            int.Parse(PairFirstButton?.Id ?? "-1"), int.Parse(PairSecondButton?.Id ?? "-1"), PairIncludeGShift);
+    }
+
+    private async Task WriteProfilePairAsync(ushort first, ushort second, int firstButton, int secondButton, bool gShift)
+    {
         try { await FlushImmediateSaveAsync(); } catch (Exception e) { ShowError(e); return; }
         await RunAsync(async () =>
         {
             var current = snapshot ?? throw new InvalidOperationException("请先读取鼠标。");
-            var setup = ProfileSwitchPlanner.Create(current,
-                ushort.Parse(PairFirstProfile?.Id ?? "0"), ushort.Parse(PairSecondProfile?.Id ?? "0"),
-                int.Parse(PairFirstButton?.Id ?? "-1"), int.Parse(PairSecondButton?.Id ?? "-1"), PairIncludeGShift, AllowExperimental, CurrentProfileRoute);
+            var setup = ProfileSwitchPlanner.Create(current, first, second, firstButton, secondButton, gShift, AllowExperimental, CurrentProfileRoute);
             PairStatus = "正在备份并写入两个配置的直达按键…";
             await CommitProfilePairPlanAsync(setup.Plan, setup.Route);
         });
+    }
+
+    // ---- Direct-switch buttons as edited from the profile cards ----
+    // The mouse can only jump between two slots (native next/previous), so a route is one button per slot on exactly two slots.
+    // The first button picked waits on its card until a second slot gets one.
+
+    /// <summary>A button picked for one slot that still waits for the second slot.</summary>
+    public (ushort Slot, int Button)? PendingDirectButton { get; private set; }
+
+    /// <summary>Side buttons that can switch slots (left, right and middle stay reserved).</summary>
+    public IReadOnlyList<(int Button, string Label)> DirectButtonChoices =>
+        StandardBindings.Where(b => b.Index >= 3).Select(b => (b.Index, b.Label)).ToList();
+
+    public static string ShortButtonName(string label) => label.Contains('·') ? label[(label.LastIndexOf('·') + 1)..].Trim() : label.Trim();
+
+    /// <summary>The direct-switch button shown on a slot's card, and whether it is only waiting for its pair.</summary>
+    public (int Button, bool Pending)? DirectButtonFor(ushort slot)
+    {
+        if (CurrentProfileRoute is { } route)
+            return slot == route.FirstProfile ? (route.FirstButton, false) : slot == route.SecondProfile ? (route.SecondButton, false) : null;
+        return PendingDirectButton is { } p && p.Slot == slot ? (p.Button, true) : null;
+    }
+
+    public bool CanAddDirectButton(ushort slot) => snapshot?.Capabilities is { CanEditProfiles: true, ProfileCount: >= 2 } && CurrentProfileRoute is null && DirectButtonFor(slot) is null;
+
+    public string DirectButtonLabel(int button) => ShortButtonName(StandardBindings.FirstOrDefault(b => b.Index == button)?.Label ?? DeviceModel.ButtonName(button));
+
+    public async Task AddDirectButtonAsync(ushort slot, int button)
+    {
+        if (!CanAddDirectButton(slot)) return;
+        if (PendingDirectButton is not { } pending || pending.Slot == slot)
+        {
+            PendingDirectButton = (slot, button); OnPropertyChanged(nameof(PendingDirectButton));
+            return;
+        }
+        if (pending.Button == button) return;
+        if (!IsEditingOnboard && Configurations.FirstOrDefault(c => c.Onboard && c.Sector == pending.Slot) is { } choice)
+        {
+            await SelectConfigurationAsync(choice);
+            if (!IsEditingOnboard) return;
+        }
+        await WriteProfilePairAsync(pending.Slot, slot, pending.Button, button, false);
+        if (CurrentProfileRoute is not null) { PendingDirectButton = null; OnPropertyChanged(nameof(PendingDirectButton)); }
+    }
+
+    public async Task RemoveDirectButtonAsync(ushort slot)
+    {
+        if (PendingDirectButton is { } p && p.Slot == slot) { PendingDirectButton = null; OnPropertyChanged(nameof(PendingDirectButton)); return; }
+        if (CurrentProfileRoute is null || !CanWrite) return;
+        await RemoveProfilePairAsync();
     }
     [RelayCommand]
     private async Task RemoveProfilePairAsync()

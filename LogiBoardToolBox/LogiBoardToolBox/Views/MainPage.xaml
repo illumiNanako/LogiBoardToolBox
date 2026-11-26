@@ -16,6 +16,7 @@
         <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="#00A8F3"/>
         <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Color="#0096DC"/>
         <SolidColorBrush x:Key="AccentTextFillColorPrimaryBrush" Color="#00A8F3"/>
+        <Style x:Key="CardActionStyle" TargetType="Button"><Setter Property="Background" Value="#2B2C2F"/><Setter Property="BorderThickness" Value="0"/><Setter Property="CornerRadius" Value="8"/><Setter Property="Padding" Value="14,8"/><Setter Property="MinHeight" Value="36"/></Style>
         <Style x:Key="RailButtonStyle" TargetType="Button">
             <Setter Property="Width" Value="40"/><Setter Property="Height" Value="40"/><Setter Property="Padding" Value="0"/>
             <Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="#999999"/><Setter Property="BorderThickness" Value="0"/><Setter Property="CornerRadius" Value="9"/>
@@ -51,9 +52,8 @@
                     <Border Height="1" Margin="6,6,6,6" Background="#3A3B3E"/>
                     <Button x:Name="AssignmentsNav" Style="{StaticResource RailButtonStyle}" Tag="0" Click="DeviceSection_Click" ToolTipService.ToolTip="按键分配" Background="#009EFF" Foreground="White"><Grid Width="24" Height="24"><Border BorderBrush="White" BorderThickness="2" CornerRadius="3"/><Path Data="M 7,12 L 17,12 M 12,7 L 12,17" Stroke="White" StrokeThickness="1.8"/></Grid></Button>
                     <Button x:Name="PerformanceNav" Style="{StaticResource RailButtonStyle}" Tag="2" Click="DeviceSection_Click" ToolTipService.ToolTip="灵敏度（DPI）"><Canvas Width="26" Height="26"><Path Data="M 13,2 L 9,6 M 13,2 L 17,6 M 2,13 L 6,9 M 2,13 L 6,17 M 24,13 L 20,9 M 24,13 L 20,17 M 13,24 L 9,20 M 13,24 L 17,20" Stroke="#999999" StrokeThickness="1.8"/><Ellipse Width="4" Height="4" Fill="#999999" Canvas.Left="11" Canvas.Top="11"/></Canvas></Button>
-                    <Button x:Name="LightsyncNav" Visibility="{x:Bind ViewModel.HasRgbLighting, Mode=OneWay}" Style="{StaticResource RailButtonStyle}" Tag="3" Click="DeviceSection_Click" ToolTipService.ToolTip="LIGHTSYNC"><PathIcon Style="{StaticResource AppVectorIcon}" Data="F0 M 10,5 A 5,5 0 1 1 9.99,15 A 5,5 0 0 1 10,5 Z M 10,6.4 A 3.6,3.6 0 1 0 10.01,13.6 A 3.6,3.6 0 0 0 10,6.4 Z M 9.3,0 H 10.7 V 3.5 H 9.3 Z M 9.3,16.5 H 10.7 V 20 H 9.3 Z M 0,9.3 H 3.5 V 10.7 H 0 Z M 16.5,9.3 H 20 V 10.7 H 16.5 Z M 2.4,3.4 L 3.4,2.4 L 5.9,4.9 L 4.9,5.9 Z M 14.1,15.1 L 15.1,14.1 L 17.6,16.6 L 16.6,17.6 Z M 14.1,4.9 L 16.6,2.4 L 17.6,3.4 L 15.1,5.9 Z M 2.4,16.6 L 4.9,14.1 L 5.9,15.1 L 3.4,17.6 Z" Width="23" Height="23"/></Button>
+                    <Button x:Name="LightsyncNav" Visibility="{x:Bind ViewModel.HasRgbLighting, Mode=OneWay}" Style="{StaticResource RailButtonStyle}" Tag="3" Click="DeviceSection_Click" ToolTipService.ToolTip="LIGHTSYNC"><Viewbox Width="22" Height="22"><PathIcon Style="{StaticResource AppVectorIcon}" Data="F0 M 10,5 A 5,5 0 1 1 9.99,15 A 5,5 0 0 1 10,5 Z M 10,6.4 A 3.6,3.6 0 1 0 10.01,13.6 A 3.6,3.6 0 0 0 10,6.4 Z M 9.3,0 H 10.7 V 3.5 H 9.3 Z M 9.3,16.5 H 10.7 V 20 H 9.3 Z M 0,9.3 H 3.5 V 10.7 H 0 Z M 16.5,9.3 H 20 V 10.7 H 16.5 Z M 2.4,3.4 L 3.4,2.4 L 5.9,4.9 L 4.9,5.9 Z M 14.1,15.1 L 15.1,14.1 L 17.6,16.6 L 16.6,17.6 Z M 14.1,4.9 L 16.6,2.4 L 17.6,3.4 L 15.1,5.9 Z M 2.4,16.6 L 4.9,14.1 L 5.9,15.1 L 3.4,17.6 Z"/></Viewbox></Button>
                     <Button x:Name="DeviceNav" Style="{StaticResource RailButtonStyle}" Tag="4" Click="DeviceSection_Click" ToolTipService.ToolTip="设备"><FontIcon Glyph="&#xE962;" FontSize="22"/></Button>
-                    <Button x:Name="BackupNav" Style="{StaticResource RailButtonStyle}" Tag="6" Click="DeviceSection_Click" ToolTipService.ToolTip="备份与诊断"><FontIcon Glyph="&#xE777;" FontSize="22"/></Button>
                 </StackPanel>
             </Grid>
             <mouse:WorkspaceHost x:Name="WorkspaceTabs" Grid.Column="1" SelectionChanged="WorkspaceTabs_SelectionChanged" IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}">
@@ -131,7 +131,7 @@
             <ScrollViewer x:Name="SettingsScroll" VerticalScrollBarVisibility="Auto" Padding="8,20,32,24">
                 <Grid ColumnSpacing="20" RowSpacing="20" VerticalAlignment="Top">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="560"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                     <Grid Grid.RowSpan="3" Background="#1B1C1E" CornerRadius="12" Padding="32,24" RowSpacing="18" VerticalAlignment="Top">
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                         <Button HorizontalAlignment="Right" Command="{x:Bind ViewModel.ReadCommand}" ToolTipService.ToolTip="{x:Bind ViewModel.DeviceSummary, Mode=OneWay}" Background="Transparent" BorderThickness="0" Padding="8" Foreground="#8A8A8A"><FontIcon Glyph="&#xE72C;" FontSize="18"/></Button>
@@ -166,34 +166,39 @@
                                 <Button Content="{x:Bind ViewModel.OnboardModeText, Mode=OneWay}" Padding="16,6" CornerRadius="8" FontSize="15" BorderBrush="#555555" Background="Transparent" IsEnabled="{x:Bind ViewModel.CanChangeMode, Mode=OneWay}" Click="OnboardModeButton_Click"/>
                             </StackPanel>
                         </Grid>
-                        <Expander FontSize="15" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
-                            <Expander.Header><StackPanel Orientation="Horizontal" Spacing="10"><FontIcon Glyph="&#xE8AB;" FontSize="15"/><TextBlock Text="侧键直达板载配置" FontSize="15"/></StackPanel></Expander.Header>
-                            <Grid ColumnSpacing="16" RowSpacing="14">
-                                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
-                                <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
-                                <ComboBox Header="槽位 A" ItemsSource="{x:Bind ViewModel.PairProfileChoices}" DisplayMemberPath="Label" SelectedItem="{x:Bind ViewModel.PairFirstProfile, Mode=TwoWay}" HorizontalAlignment="Stretch"/>
-                                <ComboBox Grid.Column="1" Header="按键 A" ItemsSource="{x:Bind ViewModel.PairButtonChoices}" DisplayMemberPath="Label" SelectedItem="{x:Bind ViewModel.PairFirstButton, Mode=TwoWay}" HorizontalAlignment="Stretch"/>
-                                <ComboBox Grid.Row="1" Header="槽位 B" ItemsSource="{x:Bind ViewModel.PairProfileChoices}" DisplayMemberPath="Label" SelectedItem="{x:Bind ViewModel.PairSecondProfile, Mode=TwoWay}" HorizontalAlignment="Stretch"/>
-                                <ComboBox Grid.Row="1" Grid.Column="1" Header="按键 B" ItemsSource="{x:Bind ViewModel.PairButtonChoices}" DisplayMemberPath="Label" SelectedItem="{x:Bind ViewModel.PairSecondButton, Mode=TwoWay}" HorizontalAlignment="Stretch"/>
-                                <CheckBox Grid.Row="2" Content="G-SHIFT 层" IsChecked="{x:Bind ViewModel.PairIncludeGShift, Mode=TwoWay}" IsEnabled="{x:Bind ViewModel.HasGShift, Mode=OneWay}"/>
-                                <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
-                                    <Button AutomationProperties.AutomationId="profile-pair-remove" Content="解除" Command="{x:Bind ViewModel.RemoveProfilePairCommand}" IsEnabled="{x:Bind ViewModel.CanRemoveProfilePair, Mode=OneWay}" CornerRadius="8"/>
-                                    <Button AutomationProperties.AutomationId="profile-pair-apply" Content="写入" Command="{x:Bind ViewModel.ApplyProfilePairCommand}" IsEnabled="{x:Bind ViewModel.CanConfigureProfilePair, Mode=OneWay}" CornerRadius="8" Background="#009EFF" Foreground="Black" BorderThickness="0"/>
-                                </StackPanel>
-                                <TextBlock Grid.Row="3" Grid.ColumnSpan="2" Text="{x:Bind ViewModel.PairStatus, Mode=OneWay}" FontSize="13" Foreground="#888888" TextWrapping="Wrap"/>
-                            </Grid>
-                        </Expander>
+                        <Grid ColumnSpacing="16" RowSpacing="16">
+                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                            <mouse:CommitTextBox Header="配置名称" AutomationProperties.AutomationId="profile-name-input" Value="{x:Bind ViewModel.ProfileName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" FontSize="15"/>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Bottom" Spacing="4">
+                                <CheckBox IsEnabled="{x:Bind ViewModel.CanChangeProfileEnabled, Mode=OneWay}" Content="启用此储存位" FontSize="15" IsChecked="{x:Bind ViewModel.ProfileEnabled, Mode=TwoWay}"/>
+                                <CheckBox Content="允许格式 10 实验性写入" FontSize="15" IsChecked="{x:Bind ViewModel.AllowExperimental, Mode=TwoWay}" Visibility="{x:Bind ViewModel.IsExperimental, Mode=OneWay}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="10">
+                                <Button Style="{StaticResource CardActionStyle}" Click="ExportBackup_Click" IsEnabled="{x:Bind ViewModel.HasSnapshot, Mode=OneWay}"><StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE74E;" FontSize="15"/><TextBlock Text="导出备份" FontSize="15"/></StackPanel></Button>
+                                <Button Style="{StaticResource CardActionStyle}" Click="RestoreBackup_Click" IsEnabled="{x:Bind ViewModel.CanWrite, Mode=OneWay}"><StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE777;" FontSize="15"/><TextBlock Text="从备份恢复" FontSize="15"/></StackPanel></Button>
+                                <Button Style="{StaticResource CardActionStyle}" Click="OpenBackups_Click" ToolTipService.ToolTip="{x:Bind ViewModel.LastBackupPath, Mode=OneWay}"><StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE838;" FontSize="15"/><TextBlock Text="备份目录" FontSize="15"/></StackPanel></Button>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                    <StackPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Background="#1B1C1E" CornerRadius="12" Padding="28,22" Spacing="20" VerticalAlignment="Top">
+                        <StackPanel Orientation="Horizontal" Spacing="10"><FontIcon Glyph="&#xE9D9;" FontSize="18" Foreground="#CCCCCC"/><TextBlock Text="诊断" FontSize="18" Foreground="White"/></StackPanel>
+                        <Grid ColumnSpacing="10"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <ComboBox ItemsSource="{x:Bind ViewModel.Devices, Mode=OneWay}" SelectedItem="{x:Bind ViewModel.SelectedDevice, Mode=OneWay}" SelectionChanged="DevicePicker_SelectionChanged" IsEnabled="{x:Bind ViewModel.CanChangeDevice, Mode=OneWay}" FontSize="15" HorizontalAlignment="Stretch" Background="#2B2C2F" BorderThickness="0" CornerRadius="8" MinHeight="36"><ComboBox.ItemTemplate><DataTemplate x:DataType="devices:LogitechDevice"><TextBlock Text="{x:Bind DisplayName}"/></DataTemplate></ComboBox.ItemTemplate></ComboBox>
+                            <Button Grid.Column="1" Style="{StaticResource CardActionStyle}" Command="{x:Bind ViewModel.ScanCommand}" ToolTipService.ToolTip="扫描设备"><FontIcon Glyph="&#xE721;" FontSize="15"/></Button>
+                            <Button Grid.Column="2" Style="{StaticResource CardActionStyle}" Command="{x:Bind ViewModel.ReadCommand}" ToolTipService.ToolTip="重新读取"><FontIcon Glyph="&#xE72C;" FontSize="15"/></Button>
+                        </Grid>
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <Button Style="{StaticResource CardActionStyle}" Command="{x:Bind ViewModel.SaveSoftwareSettingsCommand}"><StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE74E;" FontSize="15"/><TextBlock Text="保存软件配置" FontSize="15"/></StackPanel></Button>
+                            <Button Style="{StaticResource CardActionStyle}" Command="{x:Bind ViewModel.LoadSoftwareSettingsCommand}"><StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE8E5;" FontSize="15"/><TextBlock Text="载入软件配置" FontSize="15"/></StackPanel></Button>
+                            <Button Style="{StaticResource CardActionStyle}" AutomationProperties.AutomationId="diagnostics-export" Click="ExportDiagnostics_Click" IsEnabled="{x:Bind ViewModel.CanExportDiagnostics, Mode=OneWay}"><StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xEDE1;" FontSize="15"/><TextBlock Text="导出诊断包" FontSize="15"/></StackPanel></Button>
+                            <Button Style="{StaticResource CardActionStyle}" AutomationProperties.AutomationId="diagnostics-retry-save" Click="RetrySave_Click" IsEnabled="{x:Bind ViewModel.CanRetryOnboardSave, Mode=OneWay}"><StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE895;" FontSize="15"/><TextBlock Text="重试板载保存" FontSize="15"/></StackPanel></Button>
+                        </StackPanel>
+                        <TextBlock Text="{x:Bind ViewModel.DiagnosticsStatus, Mode=OneWay}" FontSize="13" Foreground="#888888" TextWrapping="Wrap"/>
+                        <Expander FontSize="15" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"><Expander.Header><StackPanel Orientation="Horizontal" Spacing="10"><FontIcon Glyph="&#xE81C;" FontSize="15"/><TextBlock Text="操作记录" FontSize="15"/></StackPanel></Expander.Header><ItemsControl ItemsSource="{x:Bind ViewModel.Activity, Mode=OneWay}"><ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="12" Foreground="#AAAAAA" Margin="0,0,0,6"/></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></Expander>
                     </StackPanel>
                 </Grid>
             </ScrollViewer>
-        </Grid>
-        <Grid x:Name="BackupOverlay" Grid.Row="1" Margin="60,0,0,0" Canvas.ZIndex="9" Visibility="Collapsed" Background="Black">
-            <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="64,24,64,24"><StackPanel MaxWidth="900" Spacing="32">
-                <Expander Header="板载写入与备份" IsExpanded="True" FontSize="12" HorizontalAlignment="Stretch"><StackPanel Spacing="12"><mouse:CommitTextBox Header="配置名称" AutomationProperties.AutomationId="profile-name-input" Value="{x:Bind ViewModel.ProfileName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" FontSize="12"/><CheckBox IsEnabled="{x:Bind ViewModel.CanChangeProfileEnabled, Mode=OneWay}" Content="启用此储存位" IsChecked="{x:Bind ViewModel.ProfileEnabled, Mode=TwoWay}"/><CheckBox Content="允许格式 10 实验性写入" IsChecked="{x:Bind ViewModel.AllowExperimental, Mode=TwoWay}" IsEnabled="{x:Bind ViewModel.IsExperimental, Mode=OneWay}"/><Button Content="导出完整备份" Click="ExportBackup_Click" IsEnabled="{x:Bind ViewModel.HasSnapshot, Mode=OneWay}" FontSize="12"/><Button Content="从备份恢复…" Click="RestoreBackup_Click" IsEnabled="{x:Bind ViewModel.CanWrite, Mode=OneWay}" FontSize="12"/><Button Content="打开自动备份目录" Click="OpenBackups_Click" FontSize="12"/><TextBlock Text="{x:Bind ViewModel.LastBackupPath, Mode=OneWay}" FontSize="11" TextWrapping="Wrap"/></StackPanel></Expander>
-                <Expander Header="设备诊断与软件配置" IsExpanded="True" FontSize="12" HorizontalAlignment="Stretch"><StackPanel Spacing="12"><ComboBox ItemsSource="{x:Bind ViewModel.Devices, Mode=OneWay}" SelectedItem="{x:Bind ViewModel.SelectedDevice, Mode=OneWay}" SelectionChanged="DevicePicker_SelectionChanged" IsEnabled="{x:Bind ViewModel.CanChangeDevice, Mode=OneWay}" FontSize="12"><ComboBox.ItemTemplate><DataTemplate x:DataType="devices:LogitechDevice"><TextBlock Text="{x:Bind DisplayName}"/></DataTemplate></ComboBox.ItemTemplate></ComboBox><StackPanel Orientation="Horizontal" Spacing="12"><Button Content="扫描设备" Command="{x:Bind ViewModel.ScanCommand}"/><Button Content="重新读取" Command="{x:Bind ViewModel.ReadCommand}"/><Button Content="保存软件配置" Command="{x:Bind ViewModel.SaveSoftwareSettingsCommand}"/><Button Content="载入软件配置" Command="{x:Bind ViewModel.LoadSoftwareSettingsCommand}"/></StackPanel></StackPanel></Expander>
-                <StackPanel Spacing="12"><TextBlock Text="日志与诊断" FontSize="14" FontWeight="SemiBold"/><TextBlock Text="{x:Bind ViewModel.DiagnosticsStatus, Mode=OneWay}" FontSize="12" Foreground="#AAAAAA" TextWrapping="Wrap"/><StackPanel Orientation="Horizontal" Spacing="12"><Button Content="导出诊断包…" AutomationProperties.AutomationId="diagnostics-export" Click="ExportDiagnostics_Click" IsEnabled="{x:Bind ViewModel.CanExportDiagnostics, Mode=OneWay}"/><Button Content="重试板载保存" AutomationProperties.AutomationId="diagnostics-retry-save" Click="RetrySave_Click" IsEnabled="{x:Bind ViewModel.CanRetryOnboardSave, Mode=OneWay}"/></StackPanel></StackPanel>
-                <Expander Header="操作记录" FontSize="12" HorizontalAlignment="Stretch"><ItemsControl ItemsSource="{x:Bind ViewModel.Activity, Mode=OneWay}"><ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="11" Margin="0,0,0,6"/></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></Expander>
-            </StackPanel></ScrollViewer>
         </Grid>
         <Grid x:Name="MacroOverlay" Grid.RowSpan="2" Canvas.ZIndex="10" Visibility="Collapsed"><mouse:MacroEditorView x:Name="MacroEditorHost" Closed="MacroEditor_Closed" RecordRequested="MacroEditor_RecordRequested" IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}"/></Grid>
         <Grid x:Name="AnimationOverlay" Grid.RowSpan="2" Canvas.ZIndex="11" Visibility="Collapsed"><mouse:AnimationEditorView x:Name="AnimationEditorHost" Closed="AnimationEditor_Closed"/></Grid>

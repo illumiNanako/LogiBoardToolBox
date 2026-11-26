@@ -11,7 +11,7 @@ public sealed record MacroProgram(MacroRepeat Repeat, IReadOnlyList<byte[]> Pres
     {
         if (Repeat == MacroRepeat.Toggle && capabilities?.SupportsNativeToggle != true) throw new NotSupportedException(MacroCompiler.OnboardToggleUnavailable);
         if (Repeat == MacroRepeat.Sequence && Hold.Count != 0)
-            throw new NotSupportedException("该序列包含独立的按住循环。格式 1 没有片段跳转指令，无法同时保留点击一次和按住循环；请使用软件模式执行，或清空按住片段后写入点击/松开序列。");
+            throw new NotSupportedException("该序列包含独立的按住循环。格式 1 没有片段跳转指令，无法同时保留点击一次和按住循环；请使用软件预设执行，或清空按住片段后写入点击/松开序列。");
         var output = Press.Select(b => b.ToArray()).ToList();
         if (Repeat == MacroRepeat.Sequence) { output.Add([1]); output.AddRange(Release); }
         else if (Repeat == MacroRepeat.WhileHeld) output.Add([2]);
