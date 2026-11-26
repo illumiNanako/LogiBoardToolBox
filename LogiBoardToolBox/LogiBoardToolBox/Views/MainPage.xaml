@@ -20,6 +20,20 @@
         <Style x:Key="RailButtonStyle" TargetType="Button">
             <Setter Property="Width" Value="40"/><Setter Property="Height" Value="40"/><Setter Property="Padding" Value="0"/>
             <Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="#999999"/><Setter Property="BorderThickness" Value="0"/><Setter Property="CornerRadius" Value="9"/>
+            <!-- BorderBrush is the hover tint; the selected button sets it to Transparent so hovering it does nothing. -->
+            <Setter Property="BorderBrush" Value="#1FFFFFFF"/>
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+                <Grid Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}">
+                    <VisualStateManager.VisualStateGroups><VisualStateGroup x:Name="CommonStates">
+                        <VisualState x:Name="Normal"/>
+                        <VisualState x:Name="PointerOver"><VisualState.Setters><Setter Target="Hover.Opacity" Value="1"/></VisualState.Setters></VisualState>
+                        <VisualState x:Name="Pressed"><VisualState.Setters><Setter Target="Hover.Opacity" Value="0.6"/></VisualState.Setters></VisualState>
+                        <VisualState x:Name="Disabled"><VisualState.Setters><Setter Target="Icon.Opacity" Value="0.4"/></VisualState.Setters></VisualState>
+                    </VisualStateGroup></VisualStateManager.VisualStateGroups>
+                    <Border x:Name="Hover" Background="{TemplateBinding BorderBrush}" Opacity="0"/>
+                    <ContentPresenter x:Name="Icon" Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Grid>
+            </ControlTemplate></Setter.Value></Setter>
         </Style>
         <Style x:Key="GHubViewButton" TargetType="ToggleButton">
             <Setter Property="FontSize" Value="10"/><Setter Property="Height" Value="20"/><Setter Property="MinWidth" Value="40"/><Setter Property="Padding" Value="7,0"/><Setter Property="CornerRadius" Value="12"/>
@@ -50,8 +64,8 @@
                 <StackPanel Spacing="2" Margin="10,28,10,0">
                     <Button x:Name="ProfilesNav" Style="{StaticResource RailButtonStyle}" Tag="5" Click="DeviceSection_Click" ToolTipService.ToolTip="配置"><FontIcon Glyph="&#xE8F1;" FontSize="22"/></Button>
                     <Border Height="1" Margin="6,6,6,6" Background="#3A3B3E"/>
-                    <Button x:Name="AssignmentsNav" Style="{StaticResource RailButtonStyle}" Tag="0" Click="DeviceSection_Click" ToolTipService.ToolTip="按键分配" Background="#009EFF" Foreground="White"><Grid Width="24" Height="24"><Border BorderBrush="White" BorderThickness="2" CornerRadius="3"/><Path Data="M 7,12 L 17,12 M 12,7 L 12,17" Stroke="White" StrokeThickness="1.8"/></Grid></Button>
-                    <Button x:Name="PerformanceNav" Style="{StaticResource RailButtonStyle}" Tag="2" Click="DeviceSection_Click" ToolTipService.ToolTip="灵敏度（DPI）"><Canvas Width="26" Height="26"><Path Data="M 13,2 L 9,6 M 13,2 L 17,6 M 2,13 L 6,9 M 2,13 L 6,17 M 24,13 L 20,9 M 24,13 L 20,17 M 13,24 L 9,20 M 13,24 L 17,20" Stroke="#999999" StrokeThickness="1.8"/><Ellipse Width="4" Height="4" Fill="#999999" Canvas.Left="11" Canvas.Top="11"/></Canvas></Button>
+                    <Button x:Name="AssignmentsNav" Style="{StaticResource RailButtonStyle}" Tag="0" Click="DeviceSection_Click" ToolTipService.ToolTip="按键分配" Background="#009EFF" Foreground="White"><Grid Width="24" Height="24"><Border BorderBrush="{Binding Foreground, ElementName=AssignmentsNav}" BorderThickness="2" CornerRadius="3"/><Path Data="M 7,12 L 17,12 M 12,7 L 12,17" Stroke="{Binding Foreground, ElementName=AssignmentsNav}" StrokeThickness="1.8"/></Grid></Button>
+                    <Button x:Name="PerformanceNav" Style="{StaticResource RailButtonStyle}" Tag="2" Click="DeviceSection_Click" ToolTipService.ToolTip="灵敏度（DPI）"><Canvas Width="26" Height="26"><Path Data="M 13,2 L 9,6 M 13,2 L 17,6 M 2,13 L 6,9 M 2,13 L 6,17 M 24,13 L 20,9 M 24,13 L 20,17 M 13,24 L 9,20 M 13,24 L 17,20" Stroke="{Binding Foreground, ElementName=PerformanceNav}" StrokeThickness="1.8"/><Ellipse Width="4" Height="4" Fill="{Binding Foreground, ElementName=PerformanceNav}" Canvas.Left="11" Canvas.Top="11"/></Canvas></Button>
                     <Button x:Name="LightsyncNav" Visibility="{x:Bind ViewModel.HasRgbLighting, Mode=OneWay}" Style="{StaticResource RailButtonStyle}" Tag="3" Click="DeviceSection_Click" ToolTipService.ToolTip="LIGHTSYNC"><Viewbox Width="22" Height="22"><PathIcon Style="{StaticResource AppVectorIcon}" Data="F0 M 10,5 A 5,5 0 1 1 9.99,15 A 5,5 0 0 1 10,5 Z M 10,6.4 A 3.6,3.6 0 1 0 10.01,13.6 A 3.6,3.6 0 0 0 10,6.4 Z M 9.3,0 H 10.7 V 3.5 H 9.3 Z M 9.3,16.5 H 10.7 V 20 H 9.3 Z M 0,9.3 H 3.5 V 10.7 H 0 Z M 16.5,9.3 H 20 V 10.7 H 16.5 Z M 2.4,3.4 L 3.4,2.4 L 5.9,4.9 L 4.9,5.9 Z M 14.1,15.1 L 15.1,14.1 L 17.6,16.6 L 16.6,17.6 Z M 14.1,4.9 L 16.6,2.4 L 17.6,3.4 L 15.1,5.9 Z M 2.4,16.6 L 4.9,14.1 L 5.9,15.1 L 3.4,17.6 Z"/></Viewbox></Button>
                     <Button x:Name="DeviceNav" Style="{StaticResource RailButtonStyle}" Tag="4" Click="DeviceSection_Click" ToolTipService.ToolTip="设备"><FontIcon Glyph="&#xE962;" FontSize="22"/></Button>
                 </StackPanel>

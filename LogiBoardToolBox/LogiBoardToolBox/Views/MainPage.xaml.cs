@@ -234,6 +234,7 @@ public sealed partial class MainPage : Page
             var selected = int.Parse(button.Tag.ToString()!) == WorkspaceTabs.SelectedIndex;
             button.Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(selected ? Windows.UI.Color.FromArgb(255, 0, 158, 255) : Microsoft.UI.Colors.Transparent);
             button.Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(selected ? Microsoft.UI.Colors.White : Windows.UI.Color.FromArgb(255, 153, 153, 153));
+            button.BorderBrush = new Microsoft.UI.Xaml.Media.SolidColorBrush(selected ? Microsoft.UI.Colors.Transparent : Windows.UI.Color.FromArgb(31, 255, 255, 255));
         }
     }
     private bool openedHome;
