@@ -85,7 +85,7 @@ public partial class MainPageViewModel
             var macro = Macros[i];
             yield return new(macro.Name, "macros", "macro", macro.Name, macro.SelectedRepeat.Label,
                 string.Join(", ", VisibleBindings.Where(r => r.SelectedAction.Id == "macro" && r.Value == macro.Name)
-                    .Select(r => r.Label.Split('·').Last().Trim())), macro.Color, i);
+                    .Select(r => Core.Devices.MouseModel.ButtonCode(r.Label))), macro.Color, i);
         }
         (string Name, string Code)[] system = [("播放 / 暂停", "0xCD"), ("停止播放", "0xB7"), ("下一曲", "0xB5"), ("上一曲", "0xB6"), ("音量增加", "0xE9"), ("音量减少", "0xEA"), ("静音", "0xE2")];
         foreach (var item in system) yield return new(item.Name, "system", "consumer", item.Code, "媒体控制");

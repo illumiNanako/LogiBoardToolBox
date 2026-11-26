@@ -11,7 +11,19 @@ public sealed record MouseModel(string Id, string GHubModelId, string SlotPrefix
     public bool IsKnown => Id != "Unknown";
     public bool HasLighting => LightingZoneCount > 0;
     public bool HasSideView => Layout == "G502X" && !string.IsNullOrWhiteSpace(SideImageAsset);
-    public string ButtonName(int index) => index < ButtonNames.Length ? ButtonNames[index] : $"按键 {index + 1}";
+    /// <summary>"G4  后侧键": G number first. Buttons the catalog leaves unnumbered (wheel tilt, wheel up/down) get G{index + 1}.</summary>
+    public string ButtonName(int index)
+    {
+        var raw = index < ButtonNames.Length ? ButtonNames[index] : "";
+        var match = System.Text.RegularExpressions.Regex.Match(raw, @"\bG(\d+)\b");
+        var number = match.Success ? match.Groups[1].Value : (index + 1).ToString();
+        var description = (match.Success ? raw.Remove(match.Index, match.Length) : raw).Replace("·", " ").Trim();
+        description = System.Text.RegularExpressions.Regex.Replace(description, @"\s+", " ");
+        return description.Length == 0 ? $"G{number}" : $"G{number}  {description}";
+    }
+
+    /// <summary>Just the "G4" part of <see cref="ButtonName"/>.</summary>
+    public static string ButtonCode(string name) => name.Split(' ', 2)[0];
     public bool TryGetButtonIndex(string slot, out int index)
     {
         index = -1;

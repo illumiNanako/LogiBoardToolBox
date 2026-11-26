@@ -110,7 +110,7 @@ public partial class MainPageViewModel
     public IReadOnlyList<(int Button, string Label)> DirectButtonChoices =>
         StandardBindings.Where(b => b.Index >= 3).Select(b => (b.Index, b.Label)).ToList();
 
-    public static string ShortButtonName(string label) => label.Contains('·') ? label[(label.LastIndexOf('·') + 1)..].Trim() : label.Trim();
+    public static string ShortButtonName(string label) => label.Trim().Split(' ', 2)[0];
 
     /// <summary>The direct-switch button shown on a slot's card, and whether it is only waiting for its pair.</summary>
     public (int Button, bool Pending)? DirectButtonFor(ushort slot)

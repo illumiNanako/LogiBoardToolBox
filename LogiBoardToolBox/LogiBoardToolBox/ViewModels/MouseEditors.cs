@@ -76,7 +76,7 @@ public partial class ButtonBindingEditor : ObservableObject
     partial void OnFriendlyNameChanged(string value) => OnPropertyChanged(nameof(DisplayAction));
     public ButtonBindingEditor(int index, bool gshift, string name, byte[] original)
     {
-        Index = index; GShift = gshift; Label = $"{index + 1:00}  {name}";
+        Index = index; GShift = gshift; Label = name;
         Original = (byte[])original.Clone();
     }
     public void RefreshOriginal(byte[] binding)
