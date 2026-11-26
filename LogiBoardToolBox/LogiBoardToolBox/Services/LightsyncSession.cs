@@ -21,7 +21,7 @@ public sealed class LightsyncSession(HidPlusPlusClient client, HostModeLease? sh
     private bool ownsMode;
     private readonly HostModeLease hostMode = sharedMode ?? new(client);
     public event EventHandler<Exception>? Faulted;
-    public async Task StartAsync(LightingSettings settings)
+    public async Task StartAsync(LightingSettings settings, bool takeOverStale = false)
     {
         settings.Validate();
         try
@@ -33,7 +33,7 @@ public sealed class LightsyncSession(HidPlusPlusClient client, HostModeLease? sh
             rgbIndex = await client.GetFeatureAsync(0x8071);
             if (settings.Effect == LightingEffect.Ripple) spyIndex = await client.GetFeatureAsync(0x8110);
             await hostMode.AcquireAsync(); ownsMode = true;
-            await device.ClaimAsync();
+            await device.ClaimAsync(takeOverStale);
             if (settings.Effect == LightingEffect.Ripple) clicks = new(TriggerRipple);
             // Mouse button spy is only observed here; macro sessions can own it separately.
             client.Notification += Notification; client.Disconnected += Disconnected;

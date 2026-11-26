@@ -17,6 +17,16 @@ public partial class MainPageViewModel
     private Microsoft.UI.Dispatching.DispatcherQueue? ui;
     [ObservableProperty] public partial bool HostMacrosRunning { get; set; }
     [ObservableProperty] public partial bool LightsyncRunning { get; set; }
+    /// <summary>Another controller (Windows Dynamic Lighting, G HUB…) owns the LEDs, so software effects stay off.</summary>
+    [ObservableProperty] public partial string? LightingOwnerName { get; set; }
+    public string LightingOwnerTitle => LightingOwnerName == "Windows" ? "灯光由 Windows 动态光效接管" : $"灯光由 {LightingOwnerName} 接管";
+    [ObservableProperty] public partial bool ShowLightingOwner { get; set; }
+    public bool LightingOwnedByWindows => LightingOwnerName == "Windows";
+    partial void OnLightingOwnerNameChanged(string? value)
+    {
+        OnPropertyChanged(nameof(LightingOwnerTitle)); OnPropertyChanged(nameof(LightingOwnedByWindows));
+        ShowLightingOwner = value is not null;
+    }
     [ObservableProperty] public partial string SoftwareMacroStatus { get; set; } = "软件宏未启动";
     [ObservableProperty] public partial string MacroExecutionTrace { get; set; } = "可模拟按住 300 毫秒，查看点击 / 按住 / 松开的实际事件顺序；模拟不会发送系统输入。";
     public bool CanChangeDevice => IsIdle && !HostMacrosRunning && !LightsyncRunning && !LuaRunning;
@@ -90,8 +100,10 @@ public partial class MainPageViewModel
         var settings = BuildLightsyncSettings();
         await StopLightsyncCoreAsync(); hostMode ??= new(client);
         if (!HasRgbLighting) throw new NotSupportedException("此鼠标没有可编程 RGB 灯区。");
+        LightingOwnerName = await Services.LightingOwner.FindAsync();
+        if (LightingOwnerName is not null) { LightsyncStatus = LightingOwnerTitle; Log(LightingOwnerTitle); return; }
         var session = new LightsyncSession(client, hostMode, DeviceModel.Layout == "G502X" ? Core.Lighting.LightsyncDevice.G502XZoneMap : null); session.Faulted += SessionFaulted;
-        await session.StartAsync(settings); lightsSession = session; LightsyncRunning = true;
+        await session.StartAsync(settings, takeOverStale: true); lightsSession = session; LightsyncRunning = true;
         LightsyncStatus = $"正在控制 {LedZones.Count} 个灯区 · 20 FPS · " + (settings.RequiresScreen ? "屏幕采样已启用" : settings.RequiresAudio ? "系统输出音频响应已启用" : "软件灯效运行中");
         await SaveSoftwareSettingsCoreAsync();
     });

@@ -244,6 +244,9 @@ public sealed partial class MainPage : Page
     public static string ShortFirmware(string text) => text?.Contains(':') == true ? text[(text.LastIndexOf(':') + 1)..].Trim() : text ?? "";
 
     /// <summary>Segoe battery glyph (E850-E859, E83F full; E85A+ charging) from the status texts.</summary>
+    private async void OpenDynamicLighting_Click(object sender, RoutedEventArgs e) =>
+        await Windows.System.Launcher.LaunchUriAsync(new Uri("ms-settings:personalization-lighting"));
+
     public static string BatteryGlyph(string battery, string charging)
     {
         var digits = new string((battery ?? "").Where(char.IsDigit).ToArray());

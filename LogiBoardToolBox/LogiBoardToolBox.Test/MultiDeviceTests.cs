@@ -136,6 +136,18 @@ public class MultiDeviceTests
         }
     }
 
+    [Test]
+    public async Task LeftoverLegacyControlFlagIsTakenOverOnlyWhenNoOtherControllerAndReleasedToOnboard()
+    {
+        using var transport=new ClusterLights(false,readable:false,control:1);using var client=new HidPlusPlusClient(transport,1);
+        var lights=new LightsyncDevice(client);await lights.ReadAsync();
+        var refused=false;try{await lights.ClaimAsync();}catch(NotSupportedException){refused=true;}
+        Assert.Equal(true,refused);
+        await lights.ClaimAsync(takeOverStale:true);await lights.SendFrameAsync([new(1,2,3),new(4,5,6)]);
+        await lights.ReleaseAsync();
+        var last=transport.Requests.Last();Assert.Equal(8,last[3]>>4);Assert.Equal((byte)0,last[4]);
+    }
+
     private static string ImportedJson(string prefix,string slot)
     {
         var root=JsonNode.Parse("""
@@ -149,7 +161,7 @@ public class MultiDeviceTests
     }
     private static void Reject<T>(Action action) where T:Exception {try{action();}catch(T){return;}throw new Exception("Expected "+typeof(T).Name);}
 
-    private sealed class ClusterLights(bool modern):IHidTransport
+    private sealed class ClusterLights(bool modern,bool readable=true,byte control=0):IHidTransport
     {
         private readonly Channel<byte[]> replies=Channel.CreateUnbounded<byte[]>();
         public List<byte[]> Requests {get;}=[];
@@ -160,9 +172,10 @@ public class MultiDeviceTests
             if(r[2]==0){var id=(r[4]<<8)|r[5];b[4]=(byte)(id==(modern?0x8071:0x8070)?2:0);}
             else if(r[2]==2)
             {
-                if(fn==0 && (!modern||r[4]==255)){b[modern?6:4]=2;b[modern?10:8]=1;}
+                if(fn==0 && (!modern||r[4]==255)){b[modern?6:4]=2;b[modern?10:8]=(byte)(readable?1:0);}
                 else if(fn==(modern?0:1) && (!modern||r[5]==255)){b[4]=r[4];b[modern?8:7]=3;}
                 else if(fn==(modern?0:2)){b[4]=r[4];b[5]=r[5];b[7]=new byte[]{0,3,1}[r[5]];}
+                else if(!modern&&fn==7){b[4]=control;}
                 else if(!modern&&fn==14){b[4]=r[4];b[5]=2;b[6]=0xAA;b[7]=0xBB;b[8]=0xCC;}
                 else if(modern&&fn==5){b[4]=r[4];}
             }

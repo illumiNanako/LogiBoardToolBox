@@ -212,6 +212,7 @@
         <Grid x:Name="AnimationOverlay" Grid.RowSpan="2" Canvas.ZIndex="11" Visibility="Collapsed"><mouse:AnimationEditorView x:Name="AnimationEditorHost" Closed="AnimationEditor_Closed"/></Grid>
         <Grid x:Name="HeroOverlay" Grid.RowSpan="2" Canvas.ZIndex="12" Visibility="Collapsed"><mouse:HeroCalibrationView x:Name="HeroEditorHost" Closed="HeroEditor_Closed"/></Grid>
         <Grid x:Name="LuaOverlay" Grid.RowSpan="2" Canvas.ZIndex="13" Visibility="Collapsed"><mouse:LuaEditorView x:Name="LuaEditorHost" Closed="LuaEditor_Closed"/></Grid>
+        <InfoBar Grid.Row="1" Canvas.ZIndex="7" VerticalAlignment="Bottom" Margin="324,0,24,8" IsOpen="{x:Bind ViewModel.ShowLightingOwner, Mode=TwoWay}" IsClosable="True" Severity="Informational" Title="{x:Bind ViewModel.LightingOwnerTitle, Mode=OneWay}"><InfoBar.ActionButton><Button Content="动态光效设置" Click="OpenDynamicLighting_Click" Visibility="{x:Bind ViewModel.LightingOwnedByWindows, Mode=OneWay}"/></InfoBar.ActionButton></InfoBar>
         <InfoBar x:Name="StatusBar" Grid.Row="1" Canvas.ZIndex="8" VerticalAlignment="Bottom" Margin="324,0,24,8" IsOpen="{x:Bind ViewModel.HasError, Mode=OneWay}" IsClosable="True" Severity="Error" Title="{x:Bind ViewModel.StatusTitle, Mode=OneWay}" Message="{x:Bind ViewModel.Status, Mode=OneWay}"><InfoBar.ActionButton><Button Content="导出诊断包…" AutomationProperties.AutomationId="error-export-diagnostics" Click="ExportDiagnostics_Click" IsEnabled="{x:Bind ViewModel.CanExportDiagnostics, Mode=OneWay}"/></InfoBar.ActionButton></InfoBar>
     </Grid></Viewbox></Grid>
 </Page>

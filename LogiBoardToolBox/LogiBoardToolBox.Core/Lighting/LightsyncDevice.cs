@@ -58,7 +58,9 @@ public sealed class LightsyncDevice(HidPlusPlusClient client, IReadOnlyList<byte
             ? preferredLedOrder.ToArray() : leds;
         return Capabilities = new(clusters, leds, feature, readable);
     }
-    public async Task ClaimAsync(CancellationToken ct = default)
+    /// <param name="takeOverStale">The caller found no other lighting controller, so a set control flag is a leftover
+    /// (for example from a killed session) and is taken over; release then hands the LEDs back to the onboard effect.</param>
+    public async Task ClaimAsync(bool takeOverStale = false, CancellationToken ct = default)
     {
         var caps = Capabilities ?? await ReadAsync(ct).ConfigureAwait(false);
         if (caps.ZoneCount == 0 || caps.Clusters.Any(c => !c.Effects.ContainsKey(1))) throw new NotSupportedException("此鼠标没有可用的可编程 RGB 灯区。");
@@ -74,7 +76,11 @@ public sealed class LightsyncDevice(HidPlusPlusClient client, IReadOnlyList<byte
                     if (old.Length < 12 || old[0] != c.Index) throw new IOException("LED 原始效果回复不匹配。");
                     originalEffects[c.Index] = old[..12];
                 }
-            else if (originalControl[0] != 0) throw new NotSupportedException("其他软件正在控制此 LED 接口，且固件不能读取原效果。请先释放灯效控制。");
+            else if (originalControl[0] != 0)
+            {
+                if (!takeOverStale) throw new NotSupportedException("其他软件正在控制此 LED 接口，且固件不能读取原效果。请先释放灯效控制。");
+                originalControl[0] = 0;
+            }
             await client.FeatureAsync(0x8070, 8, [1], ct).ConfigureAwait(false);
         }
         else
