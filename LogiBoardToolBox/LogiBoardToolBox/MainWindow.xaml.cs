@@ -28,7 +28,21 @@ namespace LogiBoardToolBox
                 else SetWindowLong(handle, -20, GetWindowLong(handle, -20) | 0x08000000);
                 AppWindow.ResizeClient(new(Utilities.UiVerification.ViewportWidth, Utilities.UiVerification.ViewportHeight));
             }
-            else if (AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter presenter) presenter.Maximize();
+            else if (AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter presenter)
+            {
+                presenter.Maximize();
+                // Below 1000 x 600 DIP the layout would have to shrink its text; this still fits a 1080p screen at 150%.
+                // The window's DPI is only reliable once it is shown, and changes when it moves to another monitor.
+                void ApplyMinimum()
+                {
+                    // Measured on a 150% display: the presenter's value ends up divided by the scale once more,
+                    // so 1000 x 600 DIP needs the scale applied twice.
+                    var dpi = GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(this)) / 96.0;
+                    presenter.PreferredMinimumWidth = (int)(1000 * dpi * dpi); presenter.PreferredMinimumHeight = (int)(600 * dpi * dpi);
+                }
+                Activated += (_, _) => ApplyMinimum();
+                AppWindow.Changed += (_, e) => { if (e.DidSizeChange || e.DidPositionChange) ApplyMinimum(); };
+            }
             AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets/appicon.ico"));
             AppWindow.TitleBar.PreferredHeightOption = Microsoft.UI.Windowing.TitleBarHeightOption.Standard;
             UISettings.ColorValuesChanged += (_, _) => DispatcherQueue.TryEnqueue(() => AppThemeHelper.ChangeTheme(AppThemeHelper.Theme));
