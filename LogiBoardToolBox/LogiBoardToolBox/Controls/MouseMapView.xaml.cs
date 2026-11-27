@@ -87,7 +87,7 @@ public sealed partial class MouseMapView : UserControl
     {
         if (Callouts is null) return;
         Callouts.Children.Clear();
-        var labelScale = 1 / Math.Clamp(Math.Min(ActualWidth / 1500, ActualHeight / 1000), .55, 1);
+        var labelScale = 1 / Math.Clamp(Math.Min(ActualWidth / 740, ActualHeight / 610), .55, 1);
         var model = DeviceModel ?? MouseCatalog.Unknown;
         var originalLayout = model.Layout == "G502X";
         var classicLayout = model.Layout == "G502Classic";

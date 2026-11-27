@@ -1,7 +1,7 @@
 <UserControl x:Class="LogiBoardToolBox.Controls.LightsyncMapView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
- <Viewbox Stretch="Uniform"><Grid Width="1500" Height="1000" Background="Black">
+ <Viewbox Stretch="Uniform"><Grid Width="840" Height="580"><Grid.Clip><RectangleGeometry Rect="0,0,840,580"/></Grid.Clip><Grid Width="1500" Height="1000" Margin="-330,-230,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" Background="Black">
   <Viewbox x:Name="OriginalModel" Width="285" Height="480" Stretch="Fill" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,280,0,0"><Grid Width="1391" Height="2700"><Canvas x:Name="LightSurface" Width="1391" Height="2700"/><Image x:Name="OriginalModelImage" Stretch="Fill"/></Grid></Viewbox>
   <Image x:Name="CatalogImage" Height="480" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,280,0,0" Visibility="Collapsed"/>
   <Canvas x:Name="Selectors" Width="1500" Height="1000"/>
- </Grid></Viewbox>
+ </Grid></Grid></Viewbox>
 </UserControl>

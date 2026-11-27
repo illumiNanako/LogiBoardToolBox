@@ -19,7 +19,11 @@ public sealed partial class MainPage : Page
     private void HostViewport_SizeChanged(object sender, SizeChangedEventArgs e)
     {
         if (DeviceSurface is null) return;
-        DeviceSurface.Width = Math.Max(1280, e.NewSize.Width / 1.25); DeviceSurface.Height = Math.Max(720, e.NewSize.Height / 1.25);
+        // Layout units are drawn at 1.25x; only a window smaller than 1000x640 units shrinks the scale, and the surface
+        // always takes the window's own aspect ratio so nothing is letterboxed.
+        var scale = Math.Min(1.25, Math.Min(e.NewSize.Width / 1000, e.NewSize.Height / 640));
+        if (scale <= 0) return;
+        DeviceSurface.Width = e.NewSize.Width / scale; DeviceSurface.Height = e.NewSize.Height / scale;
     }
     private bool syncingColor;
     private void LightsyncEffect_SelectionChanged(object sender, SelectionChangedEventArgs e)
